@@ -8,7 +8,7 @@ local componentName = select(2, ...)
 local signalTable = select(3, ...)
 local myHandle = select(4, ...)
 
-local UPD_VERSION = "0.3.0"
+local UPD_VERSION = "0.3.1"
 local SELF_ID = "plugin-updater"
 local BASE_URL = "https://alex-aloonso.github.io/grandma3-plugins"
 local PUB_PEM = [==[-----BEGIN PUBLIC KEY-----
@@ -24,6 +24,9 @@ local isWin = (sep == "\\")
 local workDir = "."
 local dirPlugins = "."
 local logFile = nil
+-- estado compartido entre ejecuciones
+local S = rawget(_G, "PluginUpdaterState") or {}
+rawset(_G, "PluginUpdaterState", S)
 
 local function log(msg)
   msg = tostring(msg)
@@ -638,14 +641,11 @@ local function installRow(row, deferImport)
   if deferImport then
     saveRegistry(reg, meta)
     local cmdText = 'Import Library "' .. fname .. '" At Plugin ' .. no .. ' /NoConfirmation'
-    log("autoactualizacion: se importara en 3 s, cuando este plugin ya se haya cerrado. Manual: " .. cmdText)
+    -- el import se lanza al terminar este plugin (finishSelf), nunca mientras esta en ejecucion;
     -- el XML se deja en la carpeta por si hay que importarlo a mano
-    schedule(function()
-      doImport()
-      pcall(MessageBox, { title = "Plugin Updater", commands = { { value = 1, name = "OK" } },
-        message = "Plugin Updater " .. rel.version .. " instalado.\n\nSi al abrirlo da error, ejecuta en la línea de comandos:\n" .. cmdText })
-    end, 3)
-    return true, "autoactualizacion programada"
+    S.selfInfo = { cmd = cmdText, version = rel.version }
+    log("autoactualizacion pendiente. Manual: " .. cmdText)
+    return true, "autoactualizacion pendiente"
   end
   if not doImport() then os.remove(dirPlugins .. sep .. fname); return false, "Import fallo" end
   local verified = false
@@ -666,8 +666,6 @@ end
 -- ------------------------------------------------------------
 -- Ventana (estetica Alex Alonso: cabecera con logo y firma, ResizeCorner)
 -- ------------------------------------------------------------
-local S = rawget(_G, "PluginUpdaterState") or {}
-rawset(_G, "PluginUpdaterState", S)
 
 local PLUGIN_TITLE = "Plugin Updater"
 local PLUGIN_SIGNATURE = "Alex Alonso Del Hoyo"
@@ -1082,7 +1080,7 @@ local function updateAll(rows)
   return n, bad
 end
 
-local function main(displayHandle, argument)
+local function run(displayHandle, argument)
   argument = tostring(argument or ""):lower()
   S.closed = false; S.pending = nil
   initEnv()
@@ -1153,7 +1151,11 @@ local function main(displayHandle, argument)
               local o, e2 = doRow(r)
               setStatus(o and (r.entry.name .. " " .. r.target.version .. " OK") or ("Error: " .. tostring(e2)))
               if o and r.entry.id ~= SELF_ID then S.rows = evaluate(cat); buildUI(S.rows) end
-              if o and r.entry.id == SELF_ID then S.closed = true end
+              if o and r.entry.id == SELF_ID then
+                pcall(MessageBox, { title = "Plugin Updater", commands = { { value = 1, name = "OK" } },
+                  message = "Se instalará la versión " .. r.target.version .. " al cerrar esta ventana.\n\nSi después da error al abrirlo, ejecuta en la línea de comandos:\n" .. S.selfInfo.cmd })
+                S.closed = true
+              end
             end
           elseif r then
             setStatus(r.entry.name .. ": " .. (LABEL[r.status] or r.status))
@@ -1179,6 +1181,19 @@ local function main(displayHandle, argument)
     wait(0.2)
   end
   closeUI()
+  if logFile then pcall(function() logFile:close() end); logFile = nil end
+end
+
+-- la autoactualizacion se importa cuando este plugin ya ha terminado (CmdIndirect = cola de la linea de comandos)
+local function main(displayHandle, argument)
+  local okr, err = xpcall(run, debug.traceback, displayHandle, argument)
+  if not okr then log("ERROR: " .. tostring(err)); if not logFile then initEnv() end end
+  local si = S.selfInfo
+  S.selfInfo = nil
+  if si then
+    log("autoactualizacion: " .. si.cmd)
+    if not pcall(CmdIndirect, si.cmd) then schedule(function() pcall(Cmd, si.cmd) end, 3) end
+  end
   if logFile then pcall(function() logFile:close() end); logFile = nil end
 end
 

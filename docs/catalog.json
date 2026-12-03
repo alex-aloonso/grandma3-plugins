@@ -1,6 +1,6 @@
 {
   "catalog_version": 1,
-  "generated_at": "2026-12-03T12:07:51Z",
+  "generated_at": "2026-12-03T12:14:22Z",
   "base_url": "https://alex-aloonso.github.io/grandma3-plugins",
   "plugins": [
     {
@@ -10,8 +10,22 @@
       "author": "Alex Alonso Del Hoyo",
       "description": "",
       "guid": "B5 44 78 A9 01 FB 52 50 93 33 A6 B5 48 88 BF 3F",
-      "latest_version": "0.3.0.0",
+      "latest_version": "0.3.1.0",
       "releases": [
+        {
+          "version": "0.3.1.0",
+          "date": "2026-12-03",
+          "ma3_min": "2.5.0.0",
+          "ma3_max": "",
+          "size": 114386,
+          "sha256": "e38268162f48ecad3ce5eb8c27bf9ac1272f1d07f70fd3ac5159278d44ff9ced",
+          "path": "packages/plugin-updater/plugin-updater-0.3.1.0.xml",
+          "changelog": [
+            "Lista separada en instalados y online",
+            "Autoactualización más segura",
+            "Quitado el botón de refrescar de abajo"
+          ]
+        },
         {
           "version": "0.3.0.0",
           "date": "2026-12-03",

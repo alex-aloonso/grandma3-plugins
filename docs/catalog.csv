@@ -1,4 +1,5 @@
 Plugin,Categoria,Version,Ultima,Fecha,MA3 minima,MA3 maxima,Tamano (KB),Novedades,Descarga
-Plugin Updater,Utilidades,0.3.0.0,SI,2026-12-03,2.5.0.0,,110.7,Lista separada en instalados y online | Autoactualización más segura | Quitado el botón de refrescar de abajo,https://alex-aloonso.github.io/grandma3-plugins/packages/plugin-updater/plugin-updater-0.3.0.0.xml
+Plugin Updater,Utilidades,0.3.1.0,SI,2026-12-03,2.5.0.0,,111.7,Lista separada en instalados y online | Autoactualización más segura | Quitado el botón de refrescar de abajo,https://alex-aloonso.github.io/grandma3-plugins/packages/plugin-updater/plugin-updater-0.3.1.0.xml
+Plugin Updater,Utilidades,0.3.0.0,,2026-12-03,2.5.0.0,,110.7,Lista separada en instalados y online | Autoactualización más segura | Quitado el botón de refrescar de abajo,https://alex-aloonso.github.io/grandma3-plugins/packages/plugin-updater/plugin-updater-0.3.0.0.xml
 Plugin Updater,Utilidades,0.2.0.0,,2026-12-03,2.5.0.0,,107.8,"Nueva interfaz con logo, cabecera y ResizeCorner",https://alex-aloonso.github.io/grandma3-plugins/packages/plugin-updater/plugin-updater-0.2.0.0.xml
 Plugin Updater,Utilidades,0.1.0.0,,2026-12-03,2.5.0.0,,46.5,,https://alex-aloonso.github.io/grandma3-plugins/packages/plugin-updater/plugin-updater-0.1.0.0.xml
