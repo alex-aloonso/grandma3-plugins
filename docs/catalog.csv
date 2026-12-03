@@ -1,5 +1,6 @@
 Plugin,Categoria,Version,Ultima,Fecha,MA3 minima,MA3 maxima,Tamano (KB),Novedades,Descarga
-AutoRecipe,General,1.3.0.1,SI,2026-12-03,2.5.0.0,,44.8,Versión 1.3.0.1,https://alex-aloonso.github.io/grandma3-plugins/packages/autorecipe/autorecipe-1.3.0.1.xml
+AutoRecipe,General,1.3.0.2,SI,2026-12-03,2.5.0.0,,44.8,Versión 1.3.0.2,https://alex-aloonso.github.io/grandma3-plugins/packages/autorecipe/autorecipe-1.3.0.2.xml
+AutoRecipe,General,1.3.0.1,,2026-12-03,2.5.0.0,,44.8,Versión 1.3.0.1,https://alex-aloonso.github.io/grandma3-plugins/packages/autorecipe/autorecipe-1.3.0.1.xml
 AutoRecipe,General,1.3.0.0,,2026-12-03,2.5.0.0,,18.6,Versión 1.3.0.0,https://alex-aloonso.github.io/grandma3-plugins/packages/autorecipe/autorecipe-1.3.0.0.xml
 Plugin Updater,Utilidades,0.4.4.0,SI,2026-12-03,2.5.0.0,,115.1,Pestaña activa en naranja,https://alex-aloonso.github.io/grandma3-plugins/packages/plugin-updater/plugin-updater-0.4.4.0.xml
 Plugin Updater,Utilidades,0.4.3.0,,2026-12-03,2.5.0.0,,115.1,Importación con reintentos | Corrige colores de pestañas,https://alex-aloonso.github.io/grandma3-plugins/packages/plugin-updater/plugin-updater-0.4.3.0.xml
