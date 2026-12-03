@@ -8,7 +8,7 @@ local componentName = select(2, ...)
 local signalTable = select(3, ...)
 local myHandle = select(4, ...)
 
-local UPD_VERSION = "0.4.2"
+local UPD_VERSION = "0.4.3"
 local SELF_ID = "plugin-updater"
 local BASE_URL = "__BASE_URL__"
 local PUB_PEM = [==[__PUBKEY_PEM__]==]
@@ -20,6 +20,7 @@ pcall(function() sep = GetPathSeparator() or "/" end)
 local isWin = (sep == "\\")
 local workDir = "."
 local dirPlugins = "."
+local libRoot = "."
 local logFile = nil
 -- estado compartido entre ejecuciones
 local S = rawget(_G, "PluginUpdaterState") or {}
@@ -97,6 +98,7 @@ end
 local function initEnv()
   local okl, lib = pcall(GetPath, Enums.PathType.Library)
   if not okl or type(lib) ~= "string" then lib = "." end
+  libRoot = lib
   workDir = lib .. sep .. "PluginUpdater"
   mkdirp(workDir)
   local okc, cpl = pcall(GetPath, Enums.PathType.CustomPluginLibrary)
@@ -349,12 +351,20 @@ local function installRow(row, deferImport)
   -- nombre de fichero solo con letras, numeros y "_": el Import de MA3 no encuentra ficheros con guiones
   local fname = "PluginUpdater_" .. e.id:gsub("[^%w]", "_") .. ".xml"
   if not writeFile(dirPlugins .. sep .. fname, data) then return false, "no se pudo escribir " .. dirPlugins end
+  writeFile(libRoot .. sep .. fname, data)   -- como en el diagnostico verificado: copia tambien en la raiz de la libreria
   os.remove(pkg)
+  local function cleanFiles()
+    os.remove(dirPlugins .. sep .. fname); os.remove(libRoot .. sep .. fname)
+  end
   local function doImport()
-    local okc, res = pcall(Cmd, 'Import Library "' .. fname .. '" At Plugin ' .. no .. ' /NoConfirmation')
-    log("Import -> " .. tostring(okc) .. " " .. tostring(res))
-    if type(res) == "string" and res:lower():find("not found", 1, true) then return false end
-    return okc
+    for attempt = 1, 3 do
+      local okc, res = pcall(Cmd, 'Import Library "' .. fname .. '" At Plugin ' .. no .. ' /NoConfirmation')
+      log("Import (intento " .. attempt .. ") -> " .. tostring(okc) .. " " .. tostring(res))
+      local notFound = type(res) == "string" and res:lower():find("not found", 1, true)
+      if okc and not notFound then return true end
+      wait(2)   -- puede que MA3 aun no vea el fichero recien creado
+    end
+    return false
   end
   local reg, meta = loadRegistry()
   reg[e.id] = { no = no, name = e.name, version = rel.version }
@@ -367,7 +377,7 @@ local function installRow(row, deferImport)
     log("autoactualizacion pendiente. Manual: " .. cmdText)
     return true, "autoactualizacion pendiente"
   end
-  if not doImport() then os.remove(dirPlugins .. sep .. fname); return false, "Import fallo" end
+  if not doImport() then cleanFiles(); return false, "Import fallo (MA3 no encuentra " .. fname .. ")" end
   local verified = false
   for _ = 1, 12 do
     wait(0.5)
@@ -376,7 +386,7 @@ local function installRow(row, deferImport)
     end
     if verified then break end
   end
-  os.remove(dirPlugins .. sep .. fname)
+  cleanFiles()
   if not verified then return false, "importado pero la version del pool no es " .. rel.version .. " (revisa el pool)" end
   saveRegistry(reg, meta)
   log(string.format("OK %s -> %s en Plugin %d", e.id, rel.version, no))
@@ -772,6 +782,7 @@ local function main(displayHandle, argument)
   S.selfInfo = nil
   if si then
     log("autoactualizacion: " .. si.cmd)
+    wait(3)   -- da tiempo a MA3 a ver el fichero nuevo
     if not pcall(CmdIndirect, si.cmd) then schedule(function() pcall(Cmd, si.cmd) end, 3) end
   end
   if logFile then pcall(function() logFile:close() end); logFile = nil end

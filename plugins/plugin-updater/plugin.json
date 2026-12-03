@@ -63,6 +63,15 @@
       "changelog": [
         "Corrige los colores de las pestañas"
       ]
+    },
+    "0.4.3.0": {
+      "date": "2026-12-03",
+      "ma3_min": "2.5.0.0",
+      "ma3_max": "",
+      "changelog": [
+        "Importación con reintentos",
+        "Corrige colores de pestañas"
+      ]
     }
   }
 }
