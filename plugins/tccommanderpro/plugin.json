@@ -1,0 +1,17 @@
+{
+  "id": "tccommanderpro",
+  "name": "Mi TCcommanderPRO",
+  "category": "General",
+  "author": "Alex Alonso Del Hoyo",
+  "description": "",
+  "releases": {
+    "1.1.4.151": {
+      "date": "2026-12-03",
+      "ma3_min": "2.5.0.0",
+      "ma3_max": "",
+      "changelog": [
+        "Primera versión"
+      ]
+    }
+  }
+}
