@@ -8,7 +8,7 @@ local componentName = select(2, ...)
 local signalTable = select(3, ...)
 local myHandle = select(4, ...)
 
-local UPD_VERSION = "0.2.0"
+local UPD_VERSION = "0.3.0"
 local SELF_ID = "plugin-updater"
 local BASE_URL = "__BASE_URL__"
 local PUB_PEM = [==[__PUBKEY_PEM__]==]
@@ -299,6 +299,12 @@ local function evaluate(cat)
     end
     rows[#rows + 1] = row
   end
+  -- primero los instalados en el show, despues los disponibles online; cada grupo por nombre
+  table.sort(rows, function(a, b)
+    local ai, bi = a.inst ~= nil, b.inst ~= nil
+    if ai ~= bi then return ai end
+    return a.entry.name:lower() < b.entry.name:lower()
+  end)
   return rows
 end
 
@@ -349,8 +355,15 @@ local function installRow(row, deferImport)
   reg[e.id] = { no = no, name = e.name, version = rel.version }
   if deferImport then
     saveRegistry(reg, meta)
-    schedule(function() doImport(); os.remove(dirPlugins .. sep .. fname) end, 0.5)
-    return true, "importacion diferida (se actualiza a si mismo)"
+    local cmdText = 'Import Library "' .. fname .. '" At Plugin ' .. no .. ' /NoConfirmation'
+    log("autoactualizacion: se importara en 3 s, cuando este plugin ya se haya cerrado. Manual: " .. cmdText)
+    -- el XML se deja en la carpeta por si hay que importarlo a mano
+    schedule(function()
+      doImport()
+      pcall(MessageBox, { title = "Plugin Updater", commands = { { value = 1, name = "OK" } },
+        message = "Plugin Updater " .. rel.version .. " instalado.\n\nSi al abrirlo da error, ejecuta en la línea de comandos:\n" .. cmdText })
+    end, 3)
+    return true, "autoactualizacion programada"
   end
   if not doImport() then os.remove(dirPlugins .. sep .. fname); return false, "Import fallo" end
   local verified = false
@@ -486,34 +499,59 @@ local function buildUI(rows)
   P(st, "TextalignmentH", "Centre")
   S.statusBtn = st
 
-  local n = math.max(#rows, 1)
+  -- elementos: cabecera "En este show", sus plugins, cabecera "Disponibles online", los restantes
+  local inst, online = {}, {}
+  for i, r in ipairs(rows) do
+    if r.inst then inst[#inst + 1] = i else online[#online + 1] = i end
+  end
+  local items = {}
+  items[#items + 1] = { head = string.format("EN ESTE SHOW  (%d)", #inst) }
+  for _, i in ipairs(inst) do items[#items + 1] = { idx = i } end
+  if #inst == 0 then items[#items + 1] = { empty = "Ningún plugin del catálogo está instalado en este show" } end
+  items[#items + 1] = { head = string.format("DISPONIBLES ONLINE  (%d)", #online) }
+  for _, i in ipairs(online) do items[#items + 1] = { idx = i } end
+  if #online == 0 then items[#items + 1] = { empty = "No hay más plugins online por instalar" } end
+
+  local n = #items
   local holder = dlg:Append("UILayoutGrid"); holder.Anchors = "0,1"; holder.Columns = 2; holder.Rows = 1
   holder[2][1].SizePolicy = "Stretch"; holder[2][2].SizePolicy = "Fixed"; holder[2][2].Size = BAR_W
   local box = holder:Append("ScrollBox"); box.Anchors = "0,0"
   local bar = holder:Append("ScrollBarV"); bar.Anchors = "1,0"; bar.ScrollTarget = box
   local grid = box:Append("UILayoutGrid"); grid.Columns = 1; grid.Rows = n
   grid.W = tostring(dispW - 60 - BAR_W); grid.H = tostring(n * ROW_H)
-  for i = 1, n do grid[1][i].SizePolicy = "Fixed"; grid[1][i].Size = ROW_H end
+  for k = 1, n do grid[1][k].SizePolicy = "Fixed"; grid[1][k].Size = ROW_H end
   grid[2][1].SizePolicy = "Stretch"
-  for i, r in ipairs(rows) do
-    local btn = grid:Append("Button"); btn.Anchors = "0," .. (i - 1); btn.Name = "row_" .. i
-    btn.Text = rowText(r)
-    P(btn, "Font", "Regular18"); P(btn, "TextalignmentH", "Left"); P(btn, "HasHover", "Yes")
-    local col = (r.status == "UPDATE" or r.status == "NEW" or r.status == "UNKNOWN") and "Global.Selected"
-      or ((r.status == "INCOMPAT") and "Global.WarningText" or ((r.status == "OK") and "Global.SuccessText" or "Global.Text"))
-    P(btn, "TextColor", col)
-    btn.PluginComponent = myHandle; btn.Clicked = "UpdRow"
+  for k, it in ipairs(items) do
+    local btn = grid:Append(it.idx and "Button" or "UIObject"); btn.Anchors = "0," .. (k - 1)
+    if it.idx then
+      local r = rows[it.idx]
+      btn.Name = "row_" .. it.idx
+      btn.Text = rowText(r)
+      P(btn, "Font", "Regular18"); P(btn, "TextalignmentH", "Left"); P(btn, "HasHover", "Yes")
+      local col = (r.status == "UPDATE" or r.status == "NEW" or r.status == "UNKNOWN") and "Global.Selected"
+        or ((r.status == "INCOMPAT") and "Global.WarningText" or ((r.status == "OK") and "Global.SuccessText" or "Global.Text"))
+      P(btn, "TextColor", col)
+      btn.PluginComponent = myHandle; btn.Clicked = "UpdRow"
+    else
+      btn.Text = it.head or it.empty
+      P(btn, "HasHover", "No"); P(btn, "TextalignmentH", "Left"); P(btn, "Padding", "14,4")
+      if it.head then
+        P(btn, "Font", "Medium20"); P(btn, "TextColor", "Global.LabelText")
+        P(btn, "BackColor", "UIGrid.HeaderAltBackground")
+      else
+        P(btn, "Font", "Regular18"); P(btn, "TextColor", "Global.LabelText")
+        pcall(function() btn.BackColor = Root().ColorTheme.ColorGroups.Global.Transparent end)
+      end
+    end
   end
 
-  local foot = dlg:Append("UILayoutGrid"); foot.Anchors = "0,2"; foot.Columns = 4; foot.Rows = 1
-  foot[2][1].SizePolicy = "Fixed"; foot[2][1].Size = 200
-  foot[2][2].SizePolicy = "Fixed"; foot[2][2].Size = 260
-  foot[2][3].SizePolicy = "Stretch"
-  foot[2][4].SizePolicy = "Fixed"; foot[2][4].Size = 46   -- hueco para el ResizeCorner
-  local b1 = foot:Append("Button"); b1.Anchors = "0,0"; b1.Text = "REFRESCAR"; b1.Name = "refresh"
-  local b2 = foot:Append("Button"); b2.Anchors = "1,0"; b2.Text = "ACTUALIZAR TODO"; b2.Name = "all"
-  for _, bb in ipairs({ b1, b2 }) do bb.PluginComponent = myHandle; bb.Clicked = "UpdBtn" end
-  local hint = foot:Append("UIObject"); hint.Anchors = "2,0"; hint.Text = "Toca un plugin para ver las novedades e instalarlo"
+  local foot = dlg:Append("UILayoutGrid"); foot.Anchors = "0,2"; foot.Columns = 3; foot.Rows = 1
+  foot[2][1].SizePolicy = "Fixed"; foot[2][1].Size = 260
+  foot[2][2].SizePolicy = "Stretch"
+  foot[2][3].SizePolicy = "Fixed"; foot[2][3].Size = 46   -- hueco para el ResizeCorner
+  local b2 = foot:Append("Button"); b2.Anchors = "0,0"; b2.Text = "ACTUALIZAR TODO"; b2.Name = "all"
+  b2.PluginComponent = myHandle; b2.Clicked = "UpdBtn"
+  local hint = foot:Append("UIObject"); hint.Anchors = "1,0"; hint.Text = "Toca un plugin para ver sus novedades e instalarlo"
   P(hint, "Font", "Regular18"); P(hint, "HasHover", "No"); P(hint, "TextalignmentH", "Left"); P(hint, "Padding", "14,4")
   pcall(function() hint.BackColor = Root().ColorTheme.ColorGroups.Global.Transparent end)
 
@@ -630,7 +668,7 @@ local function main(displayHandle, argument)
     return
   end
   local up, nw = summary(rows)
-  setStatus(string.format("%d actualizaciones, %d nuevos", up, nw))
+  setStatus(string.format("%d por actualizar  ·  %d disponibles online", up, nw))
 
   while not S.closed do
     local a = S.pending; S.pending = nil
@@ -639,7 +677,9 @@ local function main(displayHandle, argument)
         if a.kind == "row" then
           local r = S.rows[a.idx]
           if r and r.target and r.status ~= "OK" and r.status ~= "NEWER" then
-            local msg = string.format("%s\n%s  >  %s\n\n- %s\n\nInstalar?", r.entry.name, r.version or "version desconocida", r.target.version, changelogOf(r))
+            local from = r.inst and (r.version or "versión desconocida") or "no instalado"
+            local msg = string.format("%s\n%s  >  %s\n\n- %s\n\n%s", r.entry.name, from, r.target.version, changelogOf(r),
+              r.inst and "¿Actualizar?" or "¿Instalar en este show?")
             if r.status == "UNKNOWN" then msg = msg .. "\n(Se sobrescribira el plugin del pool)" end
             if ask("Plugin Updater", msg) then
               setStatus("Instalando " .. r.entry.name .. "...")
@@ -653,12 +693,12 @@ local function main(displayHandle, argument)
           end
         elseif a.kind == "info" then
           pcall(MessageBox, { title = PLUGIN_TITLE .. " " .. UPD_VERSION,
-            message = "Toca un plugin de la lista para ver sus novedades e instalarlo o actualizarlo.\n\nREFRESCAR vuelve a descargar el catálogo. ACTUALIZAR TODO instala todas las actualizaciones disponibles.\n\nEl catálogo está firmado: si la firma no es válida se rechaza.\n\n" .. PLUGIN_SIGNATURE,
+            message = "Toca un plugin de la lista para ver sus novedades e instalarlo o actualizarlo.\n\nEl botón de refrescar de la cabecera vuelve a descargar el catálogo. ACTUALIZAR TODO actualiza los plugins instalados en este show; los de la sección Disponibles online se instalan uno a uno tocándolos.\n\nEl catálogo está firmado: si la firma no es válida se rechaza.\n\n" .. PLUGIN_SIGNATURE,
             commands = { { value = 1, name = "OK" } } })
         elseif a.kind == "refresh" then
           setStatus("Descargando catalogo...")
           local c2, e2 = loadCatalog()
-          if c2 then cat = c2; S.rows = evaluate(cat); buildUI(S.rows); local u, n2 = summary(S.rows); setStatus(string.format("%d actualizaciones, %d nuevos", u, n2))
+          if c2 then cat = c2; S.rows = evaluate(cat); buildUI(S.rows); local u, n2 = summary(S.rows); setStatus(string.format("%d por actualizar  ·  %d disponibles online", u, n2))
           else setStatus("Error: " .. tostring(e2)) end
         elseif a.kind == "all" then
           local n, bad = updateAll(S.rows)

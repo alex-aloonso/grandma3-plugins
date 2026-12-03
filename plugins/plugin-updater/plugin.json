@@ -18,6 +18,16 @@
       "changelog": [
         "Nueva interfaz con logo, cabecera y ResizeCorner"
       ]
+    },
+    "0.3.0.0": {
+      "date": "2026-12-03",
+      "ma3_min": "2.5.0.0",
+      "ma3_max": "",
+      "changelog": [
+        "Lista separada en instalados y online",
+        "Autoactualización más segura",
+        "Quitado el botón de refrescar de abajo"
+      ]
     }
   }
 }
