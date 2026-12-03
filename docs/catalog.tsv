@@ -1,6 +1,7 @@
-catalog_version	1	2026-12-03T12:33:39Z
+catalog_version	1	2026-12-03T12:37:18Z
 id	name	category	version	latest	date	ma3_min	ma3_max	size	sha256	path	guid	changelog
-plugin-updater	Plugin Updater	Utilidades	0.4.3.0	1	2026-12-03	2.5.0.0		117855	d822d9ad0b03d9c23795b02e020df20023c56e1bd1deee4d55c553d930fb1513	packages/plugin-updater/plugin-updater-0.4.3.0.xml	B5 44 78 A9 01 FB 52 50 93 33 A6 B5 48 88 BF 3F	Importación con reintentos | Corrige colores de pestañas
+plugin-updater	Plugin Updater	Utilidades	0.4.4.0	1	2026-12-03	2.5.0.0		117903	6d49e0ce25a9876ad7a9f8515d01dd38d888d0892c3e1f116bd193ae68f4321f	packages/plugin-updater/plugin-updater-0.4.4.0.xml	B5 44 78 A9 01 FB 52 50 93 33 A6 B5 48 88 BF 3F	Pestaña activa en naranja
+plugin-updater	Plugin Updater	Utilidades	0.4.3.0	0	2026-12-03	2.5.0.0		117855	d822d9ad0b03d9c23795b02e020df20023c56e1bd1deee4d55c553d930fb1513	packages/plugin-updater/plugin-updater-0.4.3.0.xml	B5 44 78 A9 01 FB 52 50 93 33 A6 B5 48 88 BF 3F	Importación con reintentos | Corrige colores de pestañas
 plugin-updater	Plugin Updater	Utilidades	0.4.2.0	0	2026-12-03	2.5.0.0		117164	8e89fb398f5f0d1acbd63c0268f33b94bed8f3d2f32e6f2dd024d5a645d1de6a	packages/plugin-updater/plugin-updater-0.4.2.0.xml	B5 44 78 A9 01 FB 52 50 93 33 A6 B5 48 88 BF 3F	Corrige los colores de las pestañas
 plugin-updater	Plugin Updater	Utilidades	0.4.1.0	0	2026-12-03	2.5.0.0		115801	212e59661ff113f08b028a5eb72f6496cf06949099ef558a0a7d37d92d04e62a	packages/plugin-updater/plugin-updater-0.4.1.0.xml	B5 44 78 A9 01 FB 52 50 93 33 A6 B5 48 88 BF 3F	Corrige la instalación de plugins con guion en el id
 plugin-updater	Plugin Updater	Utilidades	0.4.0.0	0	2026-12-03	2.5.0.0		115509	d4ae08cb875d1a38668d68c40e31870f488e3e7e23a04dd24c884c66e613dd52	packages/plugin-updater/plugin-updater-0.4.0.0.xml	B5 44 78 A9 01 FB 52 50 93 33 A6 B5 48 88 BF 3F	Pestañas EN ESTE SHOW y DISPONIBLES ONLINE | Estado en el pie de la ventana

@@ -8,7 +8,7 @@ local componentName = select(2, ...)
 local signalTable = select(3, ...)
 local myHandle = select(4, ...)
 
-local UPD_VERSION = "0.4.3"
+local UPD_VERSION = "0.4.4"
 local SELF_ID = "plugin-updater"
 local BASE_URL = "https://alex-aloonso.github.io/grandma3-plugins"
 local PUB_PEM = [==[-----BEGIN PUBLIC KEY-----
@@ -1008,7 +1008,7 @@ local function buildUI(rows)
     local tb2 = tabs:Append("Button"); tb2.Anchors = col .. ",0"; tb2.Name = name; tb2.Text = text
     P(tb2, "Font", "Medium20"); P(tb2, "HasHover", "Yes")
     if active then
-      local bg, fg = colorObj("1a52b3ff"), colorObj("ffffffff")
+      local bg, fg = colorObj("ffa84fff"), colorObj("1a1a1aff")   -- naranja del logo, texto oscuro
       if bg and fg then P(tb2, "BackColor", bg); P(tb2, "TextColor", fg)
       else P(tb2, "BackColor", "Global.Selected"); P(tb2, "TextColor", "Global.Black") end
     else
