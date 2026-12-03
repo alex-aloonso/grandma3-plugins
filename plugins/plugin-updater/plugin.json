@@ -1,0 +1,15 @@
+{
+  "id": "plugin-updater",
+  "name": "Plugin Updater",
+  "category": "General",
+  "author": "Alex Alonso Del Hoyo",
+  "description": "",
+  "releases": {
+    "0.1.0.0": {
+      "date": "2026-12-03",
+      "ma3_min": "2.5.0.0",
+      "ma3_max": "",
+      "changelog": []
+    }
+  }
+}
