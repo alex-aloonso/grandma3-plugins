@@ -1,6 +1,6 @@
 {
   "catalog_version": 1,
-  "generated_at": "2026-12-03T13:23:52Z",
+  "generated_at": "2026-12-03T13:26:17Z",
   "base_url": "https://alex-aloonso.github.io/grandma3-plugins",
   "plugins": [
     {
@@ -175,7 +175,7 @@
     },
     {
       "id": "tccommanderpro",
-      "name": "Mi TCcommanderPRO",
+      "name": "TCcommanderPRO",
       "category": "General",
       "author": "Alex Alonso Del Hoyo",
       "description": "",
