@@ -1,6 +1,6 @@
 {
   "catalog_version": 1,
-  "generated_at": "2026-12-03T12:14:22Z",
+  "generated_at": "2026-12-03T12:21:15Z",
   "base_url": "https://alex-aloonso.github.io/grandma3-plugins",
   "plugins": [
     {
@@ -10,8 +10,21 @@
       "author": "Alex Alonso Del Hoyo",
       "description": "",
       "guid": "B5 44 78 A9 01 FB 52 50 93 33 A6 B5 48 88 BF 3F",
-      "latest_version": "0.3.1.0",
+      "latest_version": "0.4.0.0",
       "releases": [
+        {
+          "version": "0.4.0.0",
+          "date": "2026-12-03",
+          "ma3_min": "2.5.0.0",
+          "ma3_max": "",
+          "size": 115509,
+          "sha256": "d4ae08cb875d1a38668d68c40e31870f488e3e7e23a04dd24c884c66e613dd52",
+          "path": "packages/plugin-updater/plugin-updater-0.4.0.0.xml",
+          "changelog": [
+            "Pestañas EN ESTE SHOW y DISPONIBLES ONLINE",
+            "Estado en el pie de la ventana"
+          ]
+        },
         {
           "version": "0.3.1.0",
           "date": "2026-12-03",

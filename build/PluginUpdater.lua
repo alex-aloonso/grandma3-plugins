@@ -8,7 +8,7 @@ local componentName = select(2, ...)
 local signalTable = select(3, ...)
 local myHandle = select(4, ...)
 
-local UPD_VERSION = "0.3.1"
+local UPD_VERSION = "0.4.0"
 local SELF_ID = "plugin-updater"
 local BASE_URL = "https://alex-aloonso.github.io/grandma3-plugins"
 local PUB_PEM = [==[-----BEGIN PUBLIC KEY-----
@@ -892,7 +892,8 @@ local function rowText(r)
   if r.status == "UPDATE" or r.status == "UNKNOWN" then
     return string.format("%s     %s  >  %s     %s", r.entry.name, cur, tgt, LABEL[r.status])
   elseif r.status == "NEW" then
-    return string.format("%s     %s     %s", r.entry.name, tgt, LABEL[r.status])
+    local cat = (r.entry.category or "") ~= "" and ("     " .. r.entry.category) or ""
+    return string.format("%s%s     %s     %s", r.entry.name, cat, tgt, LABEL[r.status])
   end
   return string.format("%s     %s     %s", r.entry.name, cur, LABEL[r.status] or r.status)
 end
@@ -901,7 +902,8 @@ local function closeUI()
   if S.popup then
     pcall(function()
       if IsObjectValid(S.popup) then
-        S.w, S.h = tonumber(S.popup.W), tonumber(S.popup.H)  -- recuerda el tamano elegido
+        S.w, S.h = tonumber(S.popup.W), tonumber(S.popup.H)  -- recuerda tamano y posicion
+        S.x, S.y = tonumber(S.popup.X), tonumber(S.popup.Y)
         S.popup:Parent():Remove(S.popup:Index())
       end
     end)
@@ -928,6 +930,7 @@ local function buildUI(rows)
   P(base, "MinSize", string.format("%d,%d", WIN_MIN_W, WIN_MIN_H))
   P(base, "MaxSize", string.format("%d,%d", dispW, dispH))
   P(base, "AlignmentH", "Centre"); P(base, "AlignmentV", "Centre")
+  if S.x and S.y then P(base, "X", S.x); P(base, "Y", S.y) end
   base.Columns = 1; base.Rows = 2
   base[1][1].SizePolicy = "Fixed"; base[1][1].Size = 52
   base[1][2].SizePolicy = "Stretch"
@@ -951,33 +954,35 @@ local function buildUI(rows)
   local x = tb:Append("CloseButton"); x.Anchors = "3,0"; x.H = "100%"; x.Texture = "corner2"
   x.PluginComponent = myHandle; x.Clicked = "UpdClose"
 
-  -- cuerpo: estado | lista con scroll | botones
-  local dlg = base:Append("DialogFrame"); dlg.H = "100%"; dlg.W = "100%"; dlg.Columns = 1; dlg.Rows = 3; dlg.Anchors = "0,1"
-  dlg[1][1].SizePolicy = "Fixed"; dlg[1][1].Size = 48
-  dlg[1][2].SizePolicy = "Stretch"
-  dlg[1][3].SizePolicy = "Fixed"; dlg[1][3].Size = 58
-
-  local st = dlg:Append("UIObject"); st.Anchors = "0,0"; st.Text = S.statusText or ""
-  P(st, "ContentDriven", "Yes"); P(st, "ContentWidth", "No"); P(st, "TextAutoAdjust", "Yes")
-  P(st, "Padding", "10,10"); P(st, "Font", "Medium20"); P(st, "HasHover", "No")
-  pcall(function() st.BackColor = Root().ColorTheme.ColorGroups.Global.Transparent end)
-  P(st, "TextalignmentH", "Centre")
-  S.statusBtn = st
-
-  -- elementos: cabecera "En este show", sus plugins, cabecera "Disponibles online", los restantes
+  -- cuerpo: pestanas | lista con scroll | pie
+  local tab = S.tab or "show"
   local inst, online = {}, {}
   for i, r in ipairs(rows) do
     if r.inst then inst[#inst + 1] = i else online[#online + 1] = i end
   end
-  local items = {}
-  items[#items + 1] = { head = string.format("EN ESTE SHOW  (%d)", #inst) }
-  for _, i in ipairs(inst) do items[#items + 1] = { idx = i } end
-  if #inst == 0 then items[#items + 1] = { empty = "Ningún plugin del catálogo está instalado en este show" } end
-  items[#items + 1] = { head = string.format("DISPONIBLES ONLINE  (%d)", #online) }
-  for _, i in ipairs(online) do items[#items + 1] = { idx = i } end
-  if #online == 0 then items[#items + 1] = { empty = "No hay más plugins online por instalar" } end
+  local idxs = (tab == "show") and inst or online
 
-  local n = #items
+  local dlg = base:Append("DialogFrame"); dlg.H = "100%"; dlg.W = "100%"; dlg.Columns = 1; dlg.Rows = 3; dlg.Anchors = "0,1"
+  dlg[1][1].SizePolicy = "Fixed"; dlg[1][1].Size = 56
+  dlg[1][2].SizePolicy = "Stretch"
+  dlg[1][3].SizePolicy = "Fixed"; dlg[1][3].Size = 58
+
+  local tabs = dlg:Append("UILayoutGrid"); tabs.Anchors = "0,0"; tabs.Columns = 2; tabs.Rows = 1
+  tabs[2][1].SizePolicy = "Stretch"; tabs[2][2].SizePolicy = "Stretch"
+  local function mkTab(col, name, text, active)
+    local tb2 = tabs:Append("Button"); tb2.Anchors = col .. ",0"; tb2.Name = name; tb2.Text = text
+    P(tb2, "Font", "Medium20"); P(tb2, "HasHover", "Yes")
+    if active then
+      P(tb2, "BackColor", "0.10,0.32,0.70,1"); P(tb2, "TextColor", "1,1,1,1")
+    else
+      P(tb2, "BackColor", "Button.Background"); P(tb2, "TextColor", "Global.Text")
+    end
+    tb2.PluginComponent = myHandle; tb2.Clicked = "UpdBtn"
+  end
+  mkTab(0, "tab_show", string.format("EN ESTE SHOW  (%d)", #inst), tab == "show")
+  mkTab(1, "tab_online", string.format("DISPONIBLES ONLINE  (%d)", #online), tab == "online")
+
+  local n = math.max(#idxs, 1)
   local holder = dlg:Append("UILayoutGrid"); holder.Anchors = "0,1"; holder.Columns = 2; holder.Rows = 1
   holder[2][1].SizePolicy = "Stretch"; holder[2][2].SizePolicy = "Fixed"; holder[2][2].Size = BAR_W
   local box = holder:Append("ScrollBox"); box.Anchors = "0,0"
@@ -986,39 +991,50 @@ local function buildUI(rows)
   grid.W = tostring(dispW - 60 - BAR_W); grid.H = tostring(n * ROW_H)
   for k = 1, n do grid[1][k].SizePolicy = "Fixed"; grid[1][k].Size = ROW_H end
   grid[2][1].SizePolicy = "Stretch"
-  for k, it in ipairs(items) do
-    local btn = grid:Append(it.idx and "Button" or "UIObject"); btn.Anchors = "0," .. (k - 1)
-    if it.idx then
-      local r = rows[it.idx]
-      btn.Name = "row_" .. it.idx
-      btn.Text = rowText(r)
-      P(btn, "Font", "Regular18"); P(btn, "TextalignmentH", "Left"); P(btn, "HasHover", "Yes")
-      local col = (r.status == "UPDATE" or r.status == "NEW" or r.status == "UNKNOWN") and "Global.Selected"
-        or ((r.status == "INCOMPAT") and "Global.WarningText" or ((r.status == "OK") and "Global.SuccessText" or "Global.Text"))
-      P(btn, "TextColor", col)
-      btn.PluginComponent = myHandle; btn.Clicked = "UpdRow"
-    else
-      btn.Text = it.head or it.empty
-      P(btn, "HasHover", "No"); P(btn, "TextalignmentH", "Left"); P(btn, "Padding", "14,4")
-      if it.head then
-        P(btn, "Font", "Medium20"); P(btn, "TextColor", "Global.LabelText")
-        P(btn, "BackColor", "UIGrid.HeaderAltBackground")
-      else
-        P(btn, "Font", "Regular18"); P(btn, "TextColor", "Global.LabelText")
-        pcall(function() btn.BackColor = Root().ColorTheme.ColorGroups.Global.Transparent end)
-      end
-    end
+  if #idxs == 0 then
+    local e = grid:Append("UIObject"); e.Anchors = "0,0"
+    e.Text = (tab == "show") and "Ningún plugin del catálogo está instalado en este show" or "No hay más plugins online por instalar"
+    P(e, "Font", "Regular18"); P(e, "HasHover", "No"); P(e, "TextalignmentH", "Left"); P(e, "Padding", "14,4")
+    P(e, "TextColor", "Global.LabelText")
+    pcall(function() e.BackColor = Root().ColorTheme.ColorGroups.Global.Transparent end)
+  end
+  for k, i in ipairs(idxs) do
+    local r = rows[i]
+    local btn = grid:Append("Button"); btn.Anchors = "0," .. (k - 1); btn.Name = "row_" .. i
+    btn.Text = rowText(r)
+    P(btn, "Font", "Regular18"); P(btn, "TextalignmentH", "Left"); P(btn, "HasHover", "Yes")
+    local col = (r.status == "UPDATE" or r.status == "NEW" or r.status == "UNKNOWN") and "Global.Selected"
+      or ((r.status == "INCOMPAT") and "Global.WarningText" or ((r.status == "OK") and "Global.SuccessText" or "Global.Text"))
+    P(btn, "TextColor", col)
+    btn.PluginComponent = myHandle; btn.Clicked = "UpdRow"
   end
 
-  local foot = dlg:Append("UILayoutGrid"); foot.Anchors = "0,2"; foot.Columns = 3; foot.Rows = 1
-  foot[2][1].SizePolicy = "Fixed"; foot[2][1].Size = 260
-  foot[2][2].SizePolicy = "Stretch"
-  foot[2][3].SizePolicy = "Fixed"; foot[2][3].Size = 46   -- hueco para el ResizeCorner
-  local b2 = foot:Append("Button"); b2.Anchors = "0,0"; b2.Text = "ACTUALIZAR TODO"; b2.Name = "all"
-  b2.PluginComponent = myHandle; b2.Clicked = "UpdBtn"
-  local hint = foot:Append("UIObject"); hint.Anchors = "1,0"; hint.Text = "Toca un plugin para ver sus novedades e instalarlo"
+  -- pie: ACTUALIZAR TODO (solo en la pestana del show) + estado
+  local up = 0
+  for _, i in ipairs(inst) do local st2 = rows[i].status; if st2 == "UPDATE" or st2 == "UNKNOWN" then up = up + 1 end end
+  local defaultMsg = (tab == "show")
+    and (up > 0 and string.format("%d por actualizar. Toca un plugin para ver sus novedades", up) or "Todo al día. Toca un plugin para ver sus novedades")
+    or "Toca un plugin para ver sus novedades e instalarlo"
+  local foot = dlg:Append("UILayoutGrid"); foot.Anchors = "0,2"; foot.Rows = 1
+  local hintCol
+  if tab == "show" then
+    foot.Columns = 3
+    foot[2][1].SizePolicy = "Fixed"; foot[2][1].Size = 260
+    foot[2][2].SizePolicy = "Stretch"
+    foot[2][3].SizePolicy = "Fixed"; foot[2][3].Size = 46   -- hueco para el ResizeCorner
+    local b2 = foot:Append("Button"); b2.Anchors = "0,0"; b2.Text = "ACTUALIZAR TODO"; b2.Name = "all"
+    b2.PluginComponent = myHandle; b2.Clicked = "UpdBtn"
+    hintCol = 1
+  else
+    foot.Columns = 2
+    foot[2][1].SizePolicy = "Stretch"
+    foot[2][2].SizePolicy = "Fixed"; foot[2][2].Size = 46
+    hintCol = 0
+  end
+  local hint = foot:Append("UIObject"); hint.Anchors = hintCol .. ",0"; hint.Text = S.statusText or defaultMsg
   P(hint, "Font", "Regular18"); P(hint, "HasHover", "No"); P(hint, "TextalignmentH", "Left"); P(hint, "Padding", "14,4")
   pcall(function() hint.BackColor = Root().ColorTheme.ColorGroups.Global.Transparent end)
+  S.statusBtn = hint
 
   local rc = base:Append("ResizeCorner"); rc.Name = "PluginUpdaterResizeCorner"
   rc.W = 38; rc.H = 38; rc.Anchors = "0,1"; rc.AlignmentH = "Right"; rc.AlignmentV = "Bottom"
@@ -1082,7 +1098,7 @@ end
 
 local function run(displayHandle, argument)
   argument = tostring(argument or ""):lower()
-  S.closed = false; S.pending = nil
+  S.closed = false; S.pending = nil; S.tab = "show"; S.statusText = nil; S.x, S.y = nil, nil
   initEnv()
   log("Plugin Updater " .. UPD_VERSION .. " arg='" .. argument .. "' MA3=" .. tostring(ma3Version()) .. " host=" .. (isWin and "win" or "posix"))
   if BASE_URL:find("__", 1, true) or BASE_URL:find("USUARIO", 1, true) then
@@ -1133,7 +1149,7 @@ local function run(displayHandle, argument)
     return
   end
   local up, nw = summary(rows)
-  setStatus(string.format("%d por actualizar  ·  %d disponibles online", up, nw))
+  log(string.format("%d por actualizar, %d disponibles online", up, nw))
 
   while not S.closed do
     local a = S.pending; S.pending = nil
@@ -1160,14 +1176,18 @@ local function run(displayHandle, argument)
           elseif r then
             setStatus(r.entry.name .. ": " .. (LABEL[r.status] or r.status))
           end
+        elseif a.kind == "tab_show" or a.kind == "tab_online" then
+          S.tab = (a.kind == "tab_show") and "show" or "online"
+          S.statusText = nil
+          buildUI(S.rows)
         elseif a.kind == "info" then
           pcall(MessageBox, { title = PLUGIN_TITLE .. " " .. UPD_VERSION,
-            message = "Toca un plugin de la lista para ver sus novedades e instalarlo o actualizarlo.\n\nEl botón de refrescar de la cabecera vuelve a descargar el catálogo. ACTUALIZAR TODO actualiza los plugins instalados en este show; los de la sección Disponibles online se instalan uno a uno tocándolos.\n\nEl catálogo está firmado: si la firma no es válida se rechaza.\n\n" .. PLUGIN_SIGNATURE,
+            message = "EN ESTE SHOW lista los plugins que ya tienes instalados; DISPONIBLES ONLINE, los del catálogo que aún no tienes.\n\nToca un plugin para ver sus novedades e instalarlo o actualizarlo. El botón de refrescar de la cabecera vuelve a descargar el catálogo. ACTUALIZAR TODO actualiza los instalados.\n\nEl catálogo está firmado: si la firma no es válida se rechaza.\n\n" .. PLUGIN_SIGNATURE,
             commands = { { value = 1, name = "OK" } } })
         elseif a.kind == "refresh" then
           setStatus("Descargando catalogo...")
           local c2, e2 = loadCatalog()
-          if c2 then cat = c2; S.rows = evaluate(cat); buildUI(S.rows); local u, n2 = summary(S.rows); setStatus(string.format("%d por actualizar  ·  %d disponibles online", u, n2))
+          if c2 then cat = c2; S.rows = evaluate(cat); buildUI(S.rows); setStatus("Catálogo actualizado")
           else setStatus("Error: " .. tostring(e2)) end
         elseif a.kind == "all" then
           local n, bad = updateAll(S.rows)

@@ -38,6 +38,15 @@
         "Autoactualización más segura",
         "Quitado el botón de refrescar de abajo"
       ]
+    },
+    "0.4.0.0": {
+      "date": "2026-12-03",
+      "ma3_min": "2.5.0.0",
+      "ma3_max": "",
+      "changelog": [
+        "Pestañas EN ESTE SHOW y DISPONIBLES ONLINE",
+        "Estado en el pie de la ventana"
+      ]
     }
   }
 }
