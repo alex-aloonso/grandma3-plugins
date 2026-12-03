@@ -18,12 +18,14 @@ def guid(seed: str) -> str:
     return " ".join("%02X" % b for b in uuid.uuid5(NS, seed).bytes)
 
 def build(lua: bytes, name: str, version: str, author: str, plugin_guid: str,
-          comp_guid: str, data_version: str | None) -> str:
+          comp_guid: str, data_version: str | None, appearance: tuple | None = None) -> str:
     blocks = [lua[i:i + 1024] for i in range(0, len(lua), 1024)] or [b""]
     root = "<GMA3 DataVersion=%s>" % quoteattr(data_version) if data_version else "<GMA3>"
     lines = ['<?xml version="1.0" encoding="utf-8"?>', root,
-             "  <UserPlugin Name=%s Author=%s Guid=%s Version=%s>" % (
-                 quoteattr(name), quoteattr(author), quoteattr(plugin_guid), quoteattr(version)),
+             "  <UserPlugin Name=%s%s Author=%s Guid=%s Version=%s>" % (
+                 quoteattr(name), (" Appearance=%s" % quoteattr(appearance[0])) if appearance else "",
+                 quoteattr(author), quoteattr(plugin_guid), quoteattr(version)),
+             ] + ([appearance[1].rstrip("\n")] if appearance else []) + [
              "    <ComponentLua Guid=%s>" % quoteattr(comp_guid),
              '      <FileContent Size="%d">' % len(blocks)]
     for b in blocks:
@@ -39,6 +41,8 @@ def main():
     ap.add_argument("--author", default="Alex Alonso Del Hoyo")
     ap.add_argument("--guid"); ap.add_argument("--component-guid")
     ap.add_argument("--data-version", default=None)
+    ap.add_argument("--appearance-file", help="XML <DependencyExport> con la apariencia (logo) del plugin")
+    ap.add_argument("--appearance-name", default="ALEX ALONSO")
     ap.add_argument("-o", "--output", required=True)
     a = ap.parse_args()
     if len(a.version.split(".")) != 4 or not all(p.isdigit() for p in a.version.split(".")):
@@ -46,7 +50,8 @@ def main():
     lua = open(a.lua, "rb").read()
     xml = build(lua, a.name, a.version, a.author,
                 a.guid or guid("plugin:" + a.name), a.component_guid or guid("component:" + a.name),
-                a.data_version)
+                a.data_version,
+                (a.appearance_name, open(a.appearance_file, encoding="utf-8").read()) if a.appearance_file else None)
     open(a.output, "w", encoding="utf-8", newline="\n").write(xml)
     print("OK %s (%d bytes de Lua, %d bloques)" % (a.output, len(lua), xml.count("<Block ")))
 

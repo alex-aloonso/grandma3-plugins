@@ -1,17 +1,29 @@
 {
   "catalog_version": 1,
-  "generated_at": "2026-12-03T10:52:48Z",
+  "generated_at": "2026-12-03T11:15:08Z",
   "base_url": "https://alex-aloonso.github.io/grandma3-plugins",
   "plugins": [
     {
       "id": "plugin-updater",
       "name": "Plugin Updater",
-      "category": "General",
+      "category": "Utilidades",
       "author": "Alex Alonso Del Hoyo",
       "description": "",
       "guid": "B5 44 78 A9 01 FB 52 50 93 33 A6 B5 48 88 BF 3F",
-      "latest_version": "0.1.0.0",
+      "latest_version": "0.2.0.0",
       "releases": [
+        {
+          "version": "0.2.0.0",
+          "date": "2026-12-03",
+          "ma3_min": "2.5.0.0",
+          "ma3_max": "",
+          "size": 110385,
+          "sha256": "c9627cd91bd5d0b1f380fbdc42a2f3c5c604ae5ba5886394af1a366a58c711da",
+          "path": "packages/plugin-updater/plugin-updater-0.2.0.0.xml",
+          "changelog": [
+            "Nueva interfaz con logo, cabecera y ResizeCorner"
+          ]
+        },
         {
           "version": "0.1.0.0",
           "date": "2026-12-03",

@@ -28,7 +28,8 @@ fmt = lambda v: "\n".join("  " + ", ".join("0x%08x" % x for x in v[i:i+4]) + ","
 
 src = open(os.path.join(ROOT, "lua", "PluginUpdater.template.lua"), encoding="utf-8").read()
 common = open(os.path.join(ROOT, "lua", "common.lua"), encoding="utf-8").read()
-src = src.replace("--@@INCLUDE common.lua@@", common)
+logo = open(os.path.join(ROOT, "lua", "logo.lua"), encoding="utf-8").read()
+src = src.replace("--@@INCLUDE common.lua@@", common).replace("--@@INCLUDE logo.lua@@", logo)
 src = src.replace("__K_TABLE__", fmt(K)).replace("__H_TABLE__", fmt(H))
 src = src.replace("__BASE_URL__", cfg["base_url"].rstrip("/")).replace("__PUBKEY_PEM__", pub).replace("__PUBKEY_CNG__", cng)
 os.makedirs(os.path.join(ROOT, "build"), exist_ok=True)
@@ -36,4 +37,4 @@ out_lua = os.path.join(ROOT, "build", "PluginUpdater.lua")
 open(out_lua, "w", encoding="utf-8", newline="\n").write(src)
 os.makedirs(os.path.join(ROOT, "dist"), exist_ok=True)
 subprocess.check_call([sys.executable, os.path.join(ROOT, "tools", "build_xml.py"), out_lua, "--name", "Plugin Updater",
-                       "--version", ver, "--author", "Alex Alonso Del Hoyo", "-o", os.path.join(ROOT, "dist", "Plugin_Updater.xml")])
+                       "--version", ver, "--appearance-file", os.path.join(ROOT, "assets", "appearance_alex_alonso.xml"), "--author", "Alex Alonso Del Hoyo", "-o", os.path.join(ROOT, "dist", "Plugin_Updater.xml")])

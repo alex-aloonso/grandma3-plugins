@@ -55,7 +55,7 @@ def inspect_xml(path: Path):
         err(f"{path.name}: se esperaba <GMA3><UserPlugin>"); return None
     name, ver, guid = up.get("Name"), up.get("Version"), up.get("Guid")
     if not ver or not VER_RE.match(ver): err(f"{path.name}: Version '{ver}' no tiene 4 numeros")
-    if not guid: err(f"{path.name}: UserPlugin sin Guid")
+    if not guid: warn(f"{path.name}: UserPlugin sin Guid (export de MA3 sin Guid; se instalara por slot)")
     comps = up.findall("ComponentLua")
     if not comps: err(f"{path.name}: sin ComponentLua")
     for c in comps:
@@ -96,7 +96,8 @@ def collect(cfg):
             if x.stem != f"{pid}-{ver}":
                 err(f"{x.name}: el nombre debe ser '{pid}-{ver}.xml' (Version del XML = {ver})")
                 continue
-            guids.add(guid); found[ver] = (x, name)
+            if guid: guids.add(guid)
+            found[ver] = (x, name)
         if len(guids) > 1:
             err(f"{pid}: el Guid cambia entre versiones {sorted(guids)}; debe ser el mismo siempre")
         if not found: continue

@@ -1,7 +1,7 @@
 {
   "id": "plugin-updater",
   "name": "Plugin Updater",
-  "category": "General",
+  "category": "Utilidades",
   "author": "Alex Alonso Del Hoyo",
   "description": "",
   "releases": {
@@ -10,6 +10,14 @@
       "ma3_min": "2.5.0.0",
       "ma3_max": "",
       "changelog": []
+    },
+    "0.2.0.0": {
+      "date": "2026-12-03",
+      "ma3_min": "2.5.0.0",
+      "ma3_max": "",
+      "changelog": [
+        "Nueva interfaz con logo, cabecera y ResizeCorner"
+      ]
     }
   }
 }

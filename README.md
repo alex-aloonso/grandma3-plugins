@@ -37,3 +37,11 @@ Se actualiza sola (Google refresca cada cierto tiempo); no hay que editarla a ma
 
 ## Etapa 0: diagnostico en la consola
 `dist/Updater_Diag.xml` se importa como cualquier plugin. Ver instrucciones en el chat.
+
+## Publicar una version con un solo comando (release.py)
+```
+py tools/release.py "C:\ruta\MiPlugin.xml" --id mi-plugin --note "Arreglado X" --note "Nuevo Y" --push
+py tools/release.py MiPlugin.lua --id mi-plugin --name "Mi Plugin" --version 1.5.0.0 --note "..." --push
+```
+Copia el paquete, actualiza `plugin.json`, regenera y firma el catalogo y (con `--push`) lo sube a GitHub.
+Una version publicada es inmutable: para cambiar algo, sube el numero de version.

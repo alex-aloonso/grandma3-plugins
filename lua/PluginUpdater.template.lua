@@ -8,7 +8,7 @@ local componentName = select(2, ...)
 local signalTable = select(3, ...)
 local myHandle = select(4, ...)
 
-local UPD_VERSION = "0.1.0"
+local UPD_VERSION = "0.2.0"
 local SELF_ID = "plugin-updater"
 local BASE_URL = "__BASE_URL__"
 local PUB_PEM = [==[__PUBKEY_PEM__]==]
@@ -369,25 +369,64 @@ local function installRow(row, deferImport)
 end
 
 -- ------------------------------------------------------------
--- Ventana
+-- Ventana (estetica Alex Alonso: cabecera con logo y firma, ResizeCorner)
 -- ------------------------------------------------------------
 local S = rawget(_G, "PluginUpdaterState") or {}
 rawset(_G, "PluginUpdaterState", S)
 
+local PLUGIN_TITLE = "Plugin Updater"
+local PLUGIN_SIGNATURE = "Alex Alonso Del Hoyo"
+local LOGO_NAME, LOGO_FILE = "PluginUpdaterLogo", "PluginUpdaterLogo.tga"
+local WIN_W, WIN_H, WIN_MIN_W, WIN_MIN_H = 900, 640, 560, 360
+
+--@@INCLUDE logo.lua@@
+
 local function P(obj, key, val) return (pcall(function() obj[key] = val end)) end
 
-local LABEL = { NEW = "NUEVO", UPDATE = "ACTUALIZAR", OK = "al dia", NEWER = "mas nueva que el catalogo",
-                UNKNOWN = "version desconocida", INCOMPAT = "no compatible con esta MA3" }
+-- instala el logo como textura propia (si falla, la ventana funciona sin logo)
+local function installLogo()
+  local okp, res = pcall(function()
+    local dir = GetPath(Enums.PathType.Textures, true)
+    if type(dir) ~= "string" or dir == "" then return false end
+    local path = dir .. sep .. LOGO_FILE
+    if (fileSize(path) or 0) < 100 then
+      if not writeFile(path, b64dec(LOGO_B64)) then return false end
+    end
+    local tex = FindTexture(LOGO_NAME)
+    if tex == nil then
+      tex = Root().GraphicsRoot.TextureCollect.Textures:Append("Texture")
+      tex.Name = LOGO_NAME
+    end
+    tex.FileName = LOGO_FILE
+    return FindTexture(LOGO_NAME) ~= nil
+  end)
+  S.logoOk = okp and res == true
+  if not S.logoOk then log("logo no instalado: " .. tostring(res)) end
+end
+
+local LABEL = { NEW = "Nuevo: toca para instalar", UPDATE = "Actualización disponible", OK = "Al día",
+                NEWER = "Más reciente que el catálogo", UNKNOWN = "Versión desconocida: toca para actualizar",
+                INCOMPAT = "No compatible con esta MA3" }
 
 local function rowText(r)
-  local cur = r.version or (r.inst and "?" or "-")
-  local tgt = r.target and r.target.version or "-"
-  return string.format("%s    %s  >  %s    [%s]", r.entry.name, cur, tgt, LABEL[r.status] or r.status)
+  local cur = r.version and ("v" .. r.version) or (r.inst and "v?" or "sin instalar")
+  local tgt = r.target and ("v" .. r.target.version) or "-"
+  if r.status == "UPDATE" or r.status == "UNKNOWN" then
+    return string.format("%s     %s  >  %s     %s", r.entry.name, cur, tgt, LABEL[r.status])
+  elseif r.status == "NEW" then
+    return string.format("%s     %s     %s", r.entry.name, tgt, LABEL[r.status])
+  end
+  return string.format("%s     %s     %s", r.entry.name, cur, LABEL[r.status] or r.status)
 end
 
 local function closeUI()
   if S.popup then
-    pcall(function() if IsObjectValid(S.popup) then S.popup:Parent():Remove(S.popup:Index()) end end)
+    pcall(function()
+      if IsObjectValid(S.popup) then
+        S.w, S.h = tonumber(S.popup.W), tonumber(S.popup.H)  -- recuerda el tamano elegido
+        S.popup:Parent():Remove(S.popup:Index())
+      end
+    end)
     S.popup = nil
   end
 end
@@ -400,52 +439,90 @@ end
 
 local function buildUI(rows)
   closeUI()
-  local W, ROW_H, BAR_W = 900, 44, 26
+  local ROW_H, BAR_W = 46, 26
   local disp = GetFocusDisplay()
+  local dispW = tonumber(disp.W) or 1920
+  local dispH = tonumber(disp.H) or 1080
   disp.ScreenOverlay:ClearUIChildren()
-  local b = disp.ScreenOverlay:Append("BaseInput")
-  b.Name = "PluginUpdaterPopup"; b.W = W; b.H = 720; b.Columns = 1; b.Rows = 3
-  b[1][1].SizePolicy = "Fixed"; b[1][1].Size = 60
-  b[1][2].SizePolicy = "Stretch"
-  b[1][3].SizePolicy = "Fixed"; b[1][3].Size = 60
-  P(b, "AutoClose", "No"); P(b, "CloseOnEscape", "Yes")
-  local tb = b:Append("TitleBar"); tb.Columns = 2; tb.Rows = 1; tb.Anchors = "0,0"; P(tb, "Texture", "corner2")
-  tb[2][2].SizePolicy = "Fixed"; tb[2][2].Size = 50
-  local t = tb:Append("TitleButton"); t.Text = "Plugin Updater " .. UPD_VERSION; t.Anchors = "0,0"; P(t, "Texture", "corner1")
-  local x = tb:Append("CloseButton"); x.Anchors = "1,0"; P(x, "Texture", "corner2")
+  local base = disp.ScreenOverlay:Append("BaseInput")
+  base.Name = "PluginUpdaterPopup"
+  base.W = math.min(S.w or WIN_W, dispW); base.H = math.min(S.h or WIN_H, dispH)
+  P(base, "MinSize", string.format("%d,%d", WIN_MIN_W, WIN_MIN_H))
+  P(base, "MaxSize", string.format("%d,%d", dispW, dispH))
+  P(base, "AlignmentH", "Centre"); P(base, "AlignmentV", "Centre")
+  base.Columns = 1; base.Rows = 2
+  base[1][1].SizePolicy = "Fixed"; base[1][1].Size = 52
+  base[1][2].SizePolicy = "Stretch"
+  P(base, "AutoClose", "No"); P(base, "CloseOnEscape", "Yes")
+
+  -- cabecera: logo + titulo + firma | info | refrescar | cerrar
+  local tb = base:Append("TitleBar"); tb.Columns = 4; tb.Rows = 1; tb.Anchors = "0,0"
+  tb[1][1].SizePolicy = "Fixed"; tb[1][1].Size = 52
+  tb[2][2].SizePolicy = "Fixed"; tb[2][2].Size = 48
+  tb[2][3].SizePolicy = "Fixed"; tb[2][3].Size = 48
+  tb[2][4].SizePolicy = "Fixed"; tb[2][4].Size = 50
+  local t = tb:Append("TitleButton"); t.Text = PLUGIN_TITLE; t.Texture = "corner1"; t.Anchors = "0,0"
+  if S.logoOk then P(t, "Icon", LOGO_NAME) end
+  P(t, "ShowAdditionalInfo", "Yes"); P(t, "AdditionalInfo", PLUGIN_SIGNATURE)
+  local ib = tb:Append("Button"); ib.Text = ""; ib.Anchors = "1,0"; ib.W = 48; ib.H = "100%"
+  P(ib, "Icon", "object_info"); P(ib, "HasHover", "Yes"); ib.Name = "info"
+  ib.PluginComponent = myHandle; ib.Clicked = "UpdBtn"
+  local rb = tb:Append("Button"); rb.Text = ""; rb.Anchors = "2,0"; rb.W = 48; rb.H = "100%"
+  P(rb, "Icon", "refresh"); P(rb, "HasHover", "Yes"); rb.Name = "refresh"
+  rb.PluginComponent = myHandle; rb.Clicked = "UpdBtn"
+  local x = tb:Append("CloseButton"); x.Anchors = "3,0"; x.H = "100%"; x.Texture = "corner2"
   x.PluginComponent = myHandle; x.Clicked = "UpdClose"
 
+  -- cuerpo: estado | lista con scroll | botones
+  local dlg = base:Append("DialogFrame"); dlg.H = "100%"; dlg.W = "100%"; dlg.Columns = 1; dlg.Rows = 3; dlg.Anchors = "0,1"
+  dlg[1][1].SizePolicy = "Fixed"; dlg[1][1].Size = 48
+  dlg[1][2].SizePolicy = "Stretch"
+  dlg[1][3].SizePolicy = "Fixed"; dlg[1][3].Size = 58
+
+  local st = dlg:Append("UIObject"); st.Anchors = "0,0"; st.Text = S.statusText or ""
+  P(st, "ContentDriven", "Yes"); P(st, "ContentWidth", "No"); P(st, "TextAutoAdjust", "Yes")
+  P(st, "Padding", "10,10"); P(st, "Font", "Medium20"); P(st, "HasHover", "No")
+  pcall(function() st.BackColor = Root().ColorTheme.ColorGroups.Global.Transparent end)
+  P(st, "TextalignmentH", "Centre")
+  S.statusBtn = st
+
   local n = math.max(#rows, 1)
-  local holder = b:Append("UILayoutGrid"); holder.Anchors = "0,1"; holder.Columns = 2; holder.Rows = 1
+  local holder = dlg:Append("UILayoutGrid"); holder.Anchors = "0,1"; holder.Columns = 2; holder.Rows = 1
   holder[2][1].SizePolicy = "Stretch"; holder[2][2].SizePolicy = "Fixed"; holder[2][2].Size = BAR_W
   local box = holder:Append("ScrollBox"); box.Anchors = "0,0"
   local bar = holder:Append("ScrollBarV"); bar.Anchors = "1,0"; bar.ScrollTarget = box
   local grid = box:Append("UILayoutGrid"); grid.Columns = 1; grid.Rows = n
-  grid.W = tostring(W - 40 - BAR_W); grid.H = tostring(n * ROW_H)
+  grid.W = tostring(dispW - 60 - BAR_W); grid.H = tostring(n * ROW_H)
   for i = 1, n do grid[1][i].SizePolicy = "Fixed"; grid[1][i].Size = ROW_H end
   grid[2][1].SizePolicy = "Stretch"
   for i, r in ipairs(rows) do
     local btn = grid:Append("Button"); btn.Anchors = "0," .. (i - 1); btn.Name = "row_" .. i
     btn.Text = rowText(r)
-    P(btn, "Font", "Regular18"); P(btn, "TextalignmentH", "Left")
+    P(btn, "Font", "Regular18"); P(btn, "TextalignmentH", "Left"); P(btn, "HasHover", "Yes")
     local col = (r.status == "UPDATE" or r.status == "NEW" or r.status == "UNKNOWN") and "Global.Selected"
-      or ((r.status == "INCOMPAT") and "Global.WarningText" or "Global.Text")
+      or ((r.status == "INCOMPAT") and "Global.WarningText" or ((r.status == "OK") and "Global.SuccessText" or "Global.Text"))
     P(btn, "TextColor", col)
     btn.PluginComponent = myHandle; btn.Clicked = "UpdRow"
   end
 
-  local foot = b:Append("UILayoutGrid"); foot.Anchors = "0,2"; foot.Columns = 3; foot.Rows = 1
+  local foot = dlg:Append("UILayoutGrid"); foot.Anchors = "0,2"; foot.Columns = 4; foot.Rows = 1
   foot[2][1].SizePolicy = "Fixed"; foot[2][1].Size = 200
-  foot[2][2].SizePolicy = "Fixed"; foot[2][2].Size = 220
+  foot[2][2].SizePolicy = "Fixed"; foot[2][2].Size = 260
   foot[2][3].SizePolicy = "Stretch"
+  foot[2][4].SizePolicy = "Fixed"; foot[2][4].Size = 46   -- hueco para el ResizeCorner
   local b1 = foot:Append("Button"); b1.Anchors = "0,0"; b1.Text = "REFRESCAR"; b1.Name = "refresh"
   local b2 = foot:Append("Button"); b2.Anchors = "1,0"; b2.Text = "ACTUALIZAR TODO"; b2.Name = "all"
   for _, bb in ipairs({ b1, b2 }) do bb.PluginComponent = myHandle; bb.Clicked = "UpdBtn" end
-  local st = foot:Append("Button"); st.Anchors = "2,0"; st.Text = S.statusText or ""; P(st, "TextalignmentH", "Left"); P(st, "HasHover", "No")
-  S.statusBtn = st
-  S.popup = b
+  local hint = foot:Append("UIObject"); hint.Anchors = "2,0"; hint.Text = "Toca un plugin para ver las novedades e instalarlo"
+  P(hint, "Font", "Regular18"); P(hint, "HasHover", "No"); P(hint, "TextalignmentH", "Left"); P(hint, "Padding", "14,4")
+  pcall(function() hint.BackColor = Root().ColorTheme.ColorGroups.Global.Transparent end)
+
+  local rc = base:Append("ResizeCorner"); rc.Name = "PluginUpdaterResizeCorner"
+  rc.W = 38; rc.H = 38; rc.Anchors = "0,1"; rc.AlignmentH = "Right"; rc.AlignmentV = "Bottom"
+
+  S.popup = base
   S.rows = rows
-  pcall(function() b:WaitInit() end)
+  pcall(function() base:WaitInit() end)
 end
 
 signalTable.UpdClose = function() S.closed = true end
@@ -542,6 +619,7 @@ local function main(displayHandle, argument)
     return
   end
 
+  installLogo()
   local okui, eui = xpcall(buildUI, debug.traceback, rows)
   if not okui then
     log("UI fallo: " .. tostring(eui))
@@ -573,6 +651,10 @@ local function main(displayHandle, argument)
           elseif r then
             setStatus(r.entry.name .. ": " .. (LABEL[r.status] or r.status))
           end
+        elseif a.kind == "info" then
+          pcall(MessageBox, { title = PLUGIN_TITLE .. " " .. UPD_VERSION,
+            message = "Toca un plugin de la lista para ver sus novedades e instalarlo o actualizarlo.\n\nREFRESCAR vuelve a descargar el catálogo. ACTUALIZAR TODO instala todas las actualizaciones disponibles.\n\nEl catálogo está firmado: si la firma no es válida se rechaza.\n\n" .. PLUGIN_SIGNATURE,
+            commands = { { value = 1, name = "OK" } } })
         elseif a.kind == "refresh" then
           setStatus("Descargando catalogo...")
           local c2, e2 = loadCatalog()
