@@ -8,7 +8,7 @@ local componentName = select(2, ...)
 local signalTable = select(3, ...)
 local myHandle = select(4, ...)
 
-local UPD_VERSION = "0.4.0"
+local UPD_VERSION = "0.4.1"
 local SELF_ID = "plugin-updater"
 local BASE_URL = "__BASE_URL__"
 local PUB_PEM = [==[__PUBKEY_PEM__]==]
@@ -346,12 +346,14 @@ local function installRow(row, deferImport)
     for _, p in ipairs(pluginList()) do if p.no and p.no > mx then mx = p.no end end
     no = mx + 1
   end
-  local fname = "PluginUpdater_" .. e.id .. ".xml"
+  -- nombre de fichero solo con letras, numeros y "_": el Import de MA3 no encuentra ficheros con guiones
+  local fname = "PluginUpdater_" .. e.id:gsub("[^%w]", "_") .. ".xml"
   if not writeFile(dirPlugins .. sep .. fname, data) then return false, "no se pudo escribir " .. dirPlugins end
   os.remove(pkg)
   local function doImport()
     local okc, res = pcall(Cmd, 'Import Library "' .. fname .. '" At Plugin ' .. no .. ' /NoConfirmation')
     log("Import -> " .. tostring(okc) .. " " .. tostring(res))
+    if type(res) == "string" and res:lower():find("not found", 1, true) then return false end
     return okc
   end
   local reg, meta = loadRegistry()
