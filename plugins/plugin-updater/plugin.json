@@ -55,6 +55,14 @@
       "changelog": [
         "Corrige la instalación de plugins con guion en el id"
       ]
+    },
+    "0.4.2.0": {
+      "date": "2026-12-03",
+      "ma3_min": "2.5.0.0",
+      "ma3_max": "",
+      "changelog": [
+        "Corrige los colores de las pestañas"
+      ]
     }
   }
 }

@@ -1,6 +1,6 @@
 {
   "catalog_version": 1,
-  "generated_at": "2026-12-03T12:25:43Z",
+  "generated_at": "2026-12-03T12:29:01Z",
   "base_url": "https://alex-aloonso.github.io/grandma3-plugins",
   "plugins": [
     {
@@ -10,8 +10,20 @@
       "author": "Alex Alonso Del Hoyo",
       "description": "",
       "guid": "B5 44 78 A9 01 FB 52 50 93 33 A6 B5 48 88 BF 3F",
-      "latest_version": "0.4.1.0",
+      "latest_version": "0.4.2.0",
       "releases": [
+        {
+          "version": "0.4.2.0",
+          "date": "2026-12-03",
+          "ma3_min": "2.5.0.0",
+          "ma3_max": "",
+          "size": 117164,
+          "sha256": "8e89fb398f5f0d1acbd63c0268f33b94bed8f3d2f32e6f2dd024d5a645d1de6a",
+          "path": "packages/plugin-updater/plugin-updater-0.4.2.0.xml",
+          "changelog": [
+            "Corrige los colores de las pestañas"
+          ]
+        },
         {
           "version": "0.4.1.0",
           "date": "2026-12-03",

@@ -8,7 +8,7 @@ local componentName = select(2, ...)
 local signalTable = select(3, ...)
 local myHandle = select(4, ...)
 
-local UPD_VERSION = "0.4.1"
+local UPD_VERSION = "0.4.2"
 local SELF_ID = "plugin-updater"
 local BASE_URL = "https://alex-aloonso.github.io/grandma3-plugins"
 local PUB_PEM = [==[-----BEGIN PUBLIC KEY-----
@@ -863,6 +863,29 @@ AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVFJVRVZJU0lPTi1YRklMRS4A
 
 local function P(obj, key, val) return (pcall(function() obj[key] = val end)) end
 
+-- color propio como objeto del tema (las cadenas "r,g,b,a" no se resuelven en BackColor/TextColor)
+S.colors = S.colors or {}
+local function colorObj(hex)
+  if S.colors[hex] then
+    local okv, valid = pcall(IsObjectValid, S.colors[hex])
+    if okv and valid then return S.colors[hex] end
+    S.colors[hex] = nil
+  end
+  local okc, c = pcall(function()
+    local g = Root().ColorTheme.ColorGroups.Global
+    local name = "PU_" .. hex
+    local found
+    local okk, kids = pcall(function() return g:Children() end)
+    if okk and type(kids) == "table" then
+      for _, ch in ipairs(kids) do if tostring(ch.Name) == name then found = ch; break end end
+    end
+    if not found then found = g:Acquire(); found:Set("name", name); found:Set("rgba", hex) end
+    return found
+  end)
+  if okc and c then S.colors[hex] = c; return c end
+  return nil
+end
+
 -- instala el logo como textura propia (si falla, la ventana funciona sin logo)
 local function installLogo()
   local okp, res = pcall(function()
@@ -975,7 +998,9 @@ local function buildUI(rows)
     local tb2 = tabs:Append("Button"); tb2.Anchors = col .. ",0"; tb2.Name = name; tb2.Text = text
     P(tb2, "Font", "Medium20"); P(tb2, "HasHover", "Yes")
     if active then
-      P(tb2, "BackColor", "0.10,0.32,0.70,1"); P(tb2, "TextColor", "1,1,1,1")
+      local bg, fg = colorObj("1a52b3ff"), colorObj("ffffffff")
+      if bg and fg then P(tb2, "BackColor", bg); P(tb2, "TextColor", fg)
+      else P(tb2, "BackColor", "Global.Selected"); P(tb2, "TextColor", "Global.Black") end
     else
       P(tb2, "BackColor", "Button.Background"); P(tb2, "TextColor", "Global.Text")
     end
