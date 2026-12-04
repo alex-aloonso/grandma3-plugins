@@ -8,7 +8,7 @@ local componentName = select(2, ...)
 local signalTable = select(3, ...)
 local myHandle = select(4, ...)
 
-local UPD_VERSION = "0.4.5"
+local UPD_VERSION = "0.4.6"
 local SELF_ID = "plugin-updater"
 local BASE_URL = "__BASE_URL__"
 local PUB_PEM = [==[__PUBKEY_PEM__]==]
@@ -150,7 +150,7 @@ local HAS_CURL = nil
 local DL_POSIX = "curl -fsSL --max-time 25 -o '{OUT}' '{URL}' 2>'{ERR}'\necho $? > '{META}'\n"
 local DL_WIN = 'curl.exe -fsSL --max-time 25 -o "{OUT}" "{URL}" 2>"{ERR}"\r\n(echo %ERRORLEVEL%)>"{META}"\r\n'
 
-local function fetch(id, url, outF)
+local function fetchRaw(id, url, outF)
   os.remove(outF)
   if url:find("[%s'\"%%&|<>^]") then return false, "url no valida" end
   if HAS_CURL == nil then HAS_CURL = hasTool(isWin and "curl.exe" or "curl") end
@@ -167,6 +167,14 @@ local function fetch(id, url, outF)
     return true
   end
   return fetchOpenssl(id, url, outF)
+end
+
+-- cualquier fallo de descarga se reduce a "NET": nada de URL ni host en popups ni en el log
+local function fetch(id, url, outF)
+  local ok, e = fetchRaw(id, url, outF)
+  if ok then return true end
+  if e == "url no valida" then return false, e end
+  return false, "NET"
 end
 
 local PS_VERIFY = [==[
@@ -249,9 +257,9 @@ local function loadCatalog()
   local t = tostring(os.time())
   local cat, sig = workDir .. sep .. "catalog.tsv", workDir .. sep .. "catalog.sig"
   local ok1, e1 = fetch("catalog", BASE_URL .. "/catalog.tsv?t=" .. t, cat)
-  if not ok1 then return nil, "no se pudo descargar el catalogo: " .. tostring(e1) end
+  if not ok1 then return nil, e1 end
   local ok2, e2 = fetch("catsig", BASE_URL .. "/catalog.sig?t=" .. t, sig)
-  if not ok2 then return nil, "no se pudo descargar la firma: " .. tostring(e2) end
+  if not ok2 then return nil, e2 end
   local okv, ev = verifySignature(cat, readFile(sig) or "")
   if not okv then return nil, "FIRMA NO VALIDA, catalogo rechazado (" .. tostring(ev) .. ")" end
   local c, ep = parseCatalog(readFile(cat) or "")
@@ -331,7 +339,7 @@ local function installRow(row, deferImport)
   log(string.format("instalar %s %s", e.id, rel.version))
   local pkg = workDir .. sep .. "pkg_" .. e.id .. ".xml"
   local okd, ed = fetch("pkg", BASE_URL .. "/" .. rel.path, pkg)
-  if not okd then return false, "descarga: " .. tostring(ed) end
+  if not okd then return false, (ed == "NET") and "sin conexion a internet" or ("descarga: " .. tostring(ed)) end
   local sz = fileSize(pkg)
   if rel.size and sz ~= rel.size then os.remove(pkg); return false, string.format("tamano %s != %s", tostring(sz), tostring(rel.size)) end
   local h = fileSha256(pkg)
@@ -614,6 +622,51 @@ local function buildUI(rows)
   pcall(function() base:WaitInit() end)
 end
 
+-- aviso sencillo con el logo (sustituye a MessageBox)
+local function showNotice(text)
+  local ok, err = pcall(function()
+    local disp = GetFocusDisplay()
+    local dispW = tonumber(disp.W) or 1920
+    disp.ScreenOverlay:ClearUIChildren()
+    local base = disp.ScreenOverlay:Append("BaseInput")
+    base.Name = "PluginUpdaterNotice"
+    base.W = math.min(620, dispW); base.H = 300
+    P(base, "AlignmentH", "Centre"); P(base, "AlignmentV", "Centre")
+    base.Columns = 1; base.Rows = 2
+    base[1][1].SizePolicy = "Fixed"; base[1][1].Size = 52
+    base[1][2].SizePolicy = "Stretch"
+    P(base, "AutoClose", "No"); P(base, "CloseOnEscape", "Yes")
+    local tb = base:Append("TitleBar"); tb.Columns = 2; tb.Rows = 1; tb.Anchors = "0,0"
+    tb[2][2].SizePolicy = "Fixed"; tb[2][2].Size = 50
+    local t = tb:Append("TitleButton"); t.Text = PLUGIN_TITLE; t.Texture = "corner1"; t.Anchors = "0,0"
+    if S.logoOk then P(t, "Icon", LOGO_NAME) end
+    P(t, "ShowAdditionalInfo", "Yes"); P(t, "AdditionalInfo", PLUGIN_SIGNATURE)
+    local x = tb:Append("CloseButton"); x.Anchors = "1,0"; x.H = "100%"; x.Texture = "corner2"
+    x.PluginComponent = myHandle; x.Clicked = "UpdClose"
+    local dlg = base:Append("DialogFrame"); dlg.H = "100%"; dlg.W = "100%"; dlg.Columns = 1; dlg.Rows = 2; dlg.Anchors = "0,1"
+    dlg[1][1].SizePolicy = "Stretch"
+    dlg[1][2].SizePolicy = "Fixed"; dlg[1][2].Size = 64
+    local m = dlg:Append("UIObject"); m.Anchors = "0,0"; m.Text = text
+    P(m, "Font", "Regular24"); P(m, "HasHover", "No"); P(m, "TextalignmentH", "Centre"); P(m, "Padding", "20,10")
+    pcall(function() m.BackColor = Root().ColorTheme.ColorGroups.Global.Transparent end)
+    local b = dlg:Append("Button"); b.Anchors = "0,1"; b.Text = "OK"; b.Name = "ok"
+    P(b, "Font", "Medium20")
+    b.PluginComponent = myHandle; b.Clicked = "UpdClose"
+    S.notice = base
+    pcall(function() base:WaitInit() end)
+  end)
+  if not ok then
+    log("aviso sin logo")
+    pcall(MessageBox, { title = PLUGIN_TITLE, message = text, commands = { { value = 1, name = "OK" } } })
+    return
+  end
+  while not S.closed and S.notice and IsObjectValid(S.notice) do wait(0.2) end
+  pcall(function()
+    if S.notice and IsObjectValid(S.notice) then S.notice:Parent():Remove(S.notice:Index()) end
+  end)
+  S.notice = nil
+end
+
 signalTable.UpdClose = function() S.closed = true end
 signalTable.UpdRow = function(caller)
   local i = tonumber(tostring(caller.Name):match("row_(%d+)"))
@@ -676,10 +729,16 @@ local function run(displayHandle, argument)
     return
   end
 
+  installLogo()
   local cat, err = loadCatalog()
   if not cat then
-    log("ERROR: " .. tostring(err))
-    pcall(MessageBox, { title = PLUGIN_TITLE, message = tostring(err), commands = { { value = 1, name = "OK" } } })
+    if err == "NET" then
+      log("sin conexion a internet")
+      showNotice("No se puede obtener el catálogo.\nComprueba la conexión a internet.")
+    else
+      log("ERROR: " .. tostring(err))
+      showNotice("No se puede obtener el catálogo.")
+    end
     return
   end
   local rows = evaluate(cat)
@@ -708,7 +767,6 @@ local function run(displayHandle, argument)
     return
   end
 
-  installLogo()
   local okui, eui = xpcall(buildUI, debug.traceback, rows)
   if not okui then
     log("UI fallo: " .. tostring(eui))
@@ -758,7 +816,7 @@ local function run(displayHandle, argument)
           setStatus("Descargando catalogo...")
           local c2, e2 = loadCatalog()
           if c2 then cat = c2; S.rows = evaluate(cat); buildUI(S.rows); setStatus("Catálogo actualizado")
-          else setStatus("Error: " .. tostring(e2)) end
+          else setStatus(e2 == "NET" and "Sin conexión a internet" or ("Error: " .. tostring(e2))) end
         elseif a.kind == "all" then
           local n, bad = updateAll(S.rows)
           S.rows = evaluate(cat); buildUI(S.rows)

@@ -88,6 +88,14 @@
       "changelog": [
         "Renombrado a Alonso Plugins"
       ]
+    },
+    "0.4.6.0": {
+      "date": "2026-12-04",
+      "ma3_min": "2.5.0.0",
+      "ma3_max": "",
+      "changelog": [
+        "Aviso sin conexión con logo"
+      ]
     }
   }
 }
