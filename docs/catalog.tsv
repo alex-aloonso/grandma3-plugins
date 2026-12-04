@@ -1,6 +1,7 @@
-catalog_version	1	2026-12-04T10:48:57Z
+catalog_version	1	2026-12-04T14:03:40Z
 id	name	category	version	latest	date	ma3_min	ma3_max	size	sha256	path	guid	changelog
-autorecipe	AutoRecipe	General	1.3.0.2	1	2026-12-03	2.5.0.0		45833	d9e5e5d15af8fd98432e2c95a62172e8920b1c04af66d684bf408731c7569e5d	packages/autorecipe/autorecipe-1.3.0.2.xml	01 D8 0B BC 4F FB 42 12 98 E8 0B BF A9 5B 2D 8D	Versión 1.3.0.2
+autorecipe	AutoRecipe	General	1.4.0.0	1	2026-12-04	2.5.0.0		96189	593d27a08754459e9bb934d59be469cda34b3e29bafb0b0b4e6e305a4cf6396b	packages/autorecipe/autorecipe-1.4.0.0.xml	01 D8 0B BC 4F FB 42 12 98 E8 0B BF A9 5B 2D 8D	Versión 1.4.0.0
+autorecipe	AutoRecipe	General	1.3.0.2	0	2026-12-03	2.5.0.0		45833	d9e5e5d15af8fd98432e2c95a62172e8920b1c04af66d684bf408731c7569e5d	packages/autorecipe/autorecipe-1.3.0.2.xml	01 D8 0B BC 4F FB 42 12 98 E8 0B BF A9 5B 2D 8D	Versión 1.3.0.2
 autorecipe	AutoRecipe	General	1.3.0.1	0	2026-12-03	2.5.0.0		45834	52169e2546e0bc408c92ad8aa189f1802a309093f5bd1948f8eff8db8a37e55e	packages/autorecipe/autorecipe-1.3.0.1.xml	01 D8 0B BC 4F FB 42 12 98 E8 0B BF A9 5B 2D 8D	Versión 1.3.0.1
 autorecipe	AutoRecipe	General	1.3.0.0	0	2026-12-03	2.5.0.0		19049	3399c1feb48b4ffa480b52557c6eb6a0cafe6890625ba322a9e7bfb0550a9efd	packages/autorecipe/autorecipe-1.3.0.0.xml	01 D8 0B BC 4F FB 42 12 98 E8 0B BF A9 5B 2D 8D	Versión 1.3.0.0
 dmxuniversemanager	DMXUniverse Manager	General	1.7.1.51	1	2026-12-04	2.5.0.0		628785	f4fe9ff5c56078b4d9e378c2ccecd722b2228306785bf064a07e0fe098f0b0de	packages/dmxuniversemanager/dmxuniversemanager-1.7.1.51.xml		Versión 1.7.1.51
