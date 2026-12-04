@@ -1,6 +1,6 @@
 {
   "catalog_version": 1,
-  "generated_at": "2026-12-04T02:04:09Z",
+  "generated_at": "2026-12-04T02:12:16Z",
   "base_url": "https://alex-aloonso.github.io/grandma3-plugins",
   "plugins": [
     {
@@ -57,8 +57,20 @@
       "author": "Alex Alonso Del Hoyo",
       "description": "",
       "guid": "",
-      "latest_version": "1.7.1.50",
+      "latest_version": "1.7.1.51",
       "releases": [
+        {
+          "version": "1.7.1.51",
+          "date": "2026-12-04",
+          "ma3_min": "2.5.0.0",
+          "ma3_max": "",
+          "size": 628785,
+          "sha256": "f4fe9ff5c56078b4d9e378c2ccecd722b2228306785bf064a07e0fe098f0b0de",
+          "path": "packages/dmxuniversemanager/dmxuniversemanager-1.7.1.51.xml",
+          "changelog": [
+            "Versión 1.7.1.51"
+          ]
+        },
         {
           "version": "1.7.1.50",
           "date": "2026-12-04",
