@@ -1,6 +1,6 @@
 {
   "id": "plugin-updater",
-  "name": "Plugin Updater",
+  "name": "Alonso Plugins",
   "category": "Utilidades",
   "author": "Alex Alonso Del Hoyo",
   "description": "",
@@ -79,6 +79,14 @@
       "ma3_max": "",
       "changelog": [
         "Pestaña activa en naranja"
+      ]
+    },
+    "0.4.5.0": {
+      "date": "2026-12-04",
+      "ma3_min": "2.5.0.0",
+      "ma3_max": "",
+      "changelog": [
+        "Renombrado a Alonso Plugins"
       ]
     }
   }

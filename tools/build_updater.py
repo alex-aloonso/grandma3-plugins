@@ -36,5 +36,6 @@ os.makedirs(os.path.join(ROOT, "build"), exist_ok=True)
 out_lua = os.path.join(ROOT, "build", "PluginUpdater.lua")
 open(out_lua, "w", encoding="utf-8", newline="\n").write(src)
 os.makedirs(os.path.join(ROOT, "dist"), exist_ok=True)
-subprocess.check_call([sys.executable, os.path.join(ROOT, "tools", "build_xml.py"), out_lua, "--name", "Plugin Updater",
+subprocess.check_call([sys.executable, os.path.join(ROOT, "tools", "build_xml.py"), out_lua, "--name", "Alonso Plugins",
+                       "--guid", "B5 44 78 A9 01 FB 52 50 93 33 A6 B5 48 88 BF 3F", "--component-guid", "FA 41 31 FA 58 63 59 45 9A 77 B0 24 AC 10 98 3F",
                        "--version", ver, "--appearance-file", os.path.join(ROOT, "assets", "appearance_alex_alonso.xml"), "--author", "Alex Alonso Del Hoyo", "-o", os.path.join(ROOT, "dist", "Plugin_Updater.xml")])

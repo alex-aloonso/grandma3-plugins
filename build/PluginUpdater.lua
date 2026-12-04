@@ -1,5 +1,5 @@
 -- ============================================================
--- Plugin Updater  (Alex Alonso Del Hoyo)
+-- Alonso Plugins  (Alex Alonso Del Hoyo)
 -- Actualiza los plugins propios desde un catalogo estatico firmado.
 -- Argumentos: (vacio)=ventana | "list" | "check" | "update all" | "update <id>"
 -- ============================================================
@@ -8,7 +8,7 @@ local componentName = select(2, ...)
 local signalTable = select(3, ...)
 local myHandle = select(4, ...)
 
-local UPD_VERSION = "0.4.4"
+local UPD_VERSION = "0.4.5"
 local SELF_ID = "plugin-updater"
 local BASE_URL = "https://alex-aloonso.github.io/grandma3-plugins"
 local PUB_PEM = [==[-----BEGIN PUBLIC KEY-----
@@ -679,7 +679,7 @@ end
 -- Ventana (estetica Alex Alonso: cabecera con logo y firma, ResizeCorner)
 -- ------------------------------------------------------------
 
-local PLUGIN_TITLE = "Plugin Updater"
+local PLUGIN_TITLE = "Alonso Plugins"
 local PLUGIN_SIGNATURE = "Alex Alonso Del Hoyo"
 local LOGO_NAME, LOGO_FILE = "PluginUpdaterLogo", "PluginUpdaterLogo.tga"
 local WIN_W, WIN_H, WIN_MIN_W, WIN_MIN_H = 900, 640, 560, 360
@@ -1137,16 +1137,16 @@ local function run(displayHandle, argument)
   argument = tostring(argument or ""):lower()
   S.closed = false; S.pending = nil; S.tab = "show"; S.statusText = nil; S.x, S.y = nil, nil
   initEnv()
-  log("Plugin Updater " .. UPD_VERSION .. " arg='" .. argument .. "' MA3=" .. tostring(ma3Version()) .. " host=" .. (isWin and "win" or "posix"))
+  log("Alonso Plugins " .. UPD_VERSION .. " arg='" .. argument .. "' MA3=" .. tostring(ma3Version()) .. " host=" .. (isWin and "win" or "posix"))
   if BASE_URL:find("__", 1, true) or BASE_URL:find("USUARIO", 1, true) then
-    pcall(MessageBox, { title = "Plugin Updater", message = "base_url sin configurar en el actualizador.", commands = { { value = 1, name = "OK" } } })
+    pcall(MessageBox, { title = PLUGIN_TITLE, message = "base_url sin configurar en el actualizador.", commands = { { value = 1, name = "OK" } } })
     return
   end
 
   local cat, err = loadCatalog()
   if not cat then
     log("ERROR: " .. tostring(err))
-    pcall(MessageBox, { title = "Plugin Updater", message = tostring(err), commands = { { value = 1, name = "OK" } } })
+    pcall(MessageBox, { title = PLUGIN_TITLE, message = tostring(err), commands = { { value = 1, name = "OK" } } })
     return
   end
   local rows = evaluate(cat)
@@ -1155,7 +1155,7 @@ local function run(displayHandle, argument)
   if argument:find("check", 1, true) then
     local up, nw = summary(rows)
     log(string.format("check: %d actualizaciones, %d nuevos", up, nw))
-    if up > 0 then pcall(MessageBox, { title = "Plugin Updater", message = up .. " plugin(s) con actualizacion disponible.", commands = { { value = 1, name = "OK" } } }) end
+    if up > 0 then pcall(MessageBox, { title = PLUGIN_TITLE, message = up .. " plugin(s) con actualizacion disponible.", commands = { { value = 1, name = "OK" } } }) end
     return
   end
   if argument:find("update all", 1, true) or argument:find("updateall", 1, true) then
@@ -1171,7 +1171,7 @@ local function run(displayHandle, argument)
   if argument:find("list", 1, true) then
     local t = {}
     for _, r in ipairs(rows) do t[#t + 1] = rowText(r) end
-    pcall(MessageBox, { title = "Plugin Updater", message = table.concat(t, "\n"), commands = { { value = 1, name = "OK" } } })
+    pcall(MessageBox, { title = PLUGIN_TITLE, message = table.concat(t, "\n"), commands = { { value = 1, name = "OK" } } })
     return
   end
 
@@ -1181,7 +1181,7 @@ local function run(displayHandle, argument)
     log("UI fallo: " .. tostring(eui))
     local t = {}
     for _, r in ipairs(rows) do t[#t + 1] = rowText(r) end
-    pcall(MessageBox, { title = "Plugin Updater (sin ventana)", message = table.concat(t, "\n") .. "\n\nUsa: Call Plugin n \"update all\"",
+    pcall(MessageBox, { title = "Alonso Plugins (sin ventana)", message = table.concat(t, "\n") .. "\n\nUsa: Call Plugin n \"update all\"",
       commands = { { value = 1, name = "OK" } } })
     return
   end
@@ -1199,13 +1199,13 @@ local function run(displayHandle, argument)
             local msg = string.format("%s\n%s  >  %s\n\n- %s\n\n%s", r.entry.name, from, r.target.version, changelogOf(r),
               r.inst and "¿Actualizar?" or "¿Instalar en este show?")
             if r.status == "UNKNOWN" then msg = msg .. "\n(Se sobrescribira el plugin del pool)" end
-            if ask("Plugin Updater", msg) then
+            if ask(PLUGIN_TITLE, msg) then
               setStatus("Instalando " .. r.entry.name .. "...")
               local o, e2 = doRow(r)
               setStatus(o and (r.entry.name .. " " .. r.target.version .. " OK") or ("Error: " .. tostring(e2)))
               if o and r.entry.id ~= SELF_ID then S.rows = evaluate(cat); buildUI(S.rows) end
               if o and r.entry.id == SELF_ID then
-                pcall(MessageBox, { title = "Plugin Updater", commands = { { value = 1, name = "OK" } },
+                pcall(MessageBox, { title = PLUGIN_TITLE, commands = { { value = 1, name = "OK" } },
                   message = "Se instalará la versión " .. r.target.version .. " al cerrar esta ventana.\n\nSi después da error al abrirlo, ejecuta en la línea de comandos:\n" .. S.selfInfo.cmd })
                 S.closed = true
               end
