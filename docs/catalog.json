@@ -1,6 +1,6 @@
 {
   "catalog_version": 1,
-  "generated_at": "2026-12-05T15:37:11Z",
+  "generated_at": "2026-12-05T15:38:59Z",
   "base_url": "https://alex-aloonso.github.io/grandma3-plugins",
   "plugins": [
     {
@@ -265,6 +265,29 @@
           "sha256": "4480107073715057ffb73f7eb5e7d70a150c065fb2582369980e12dce1ddc7be",
           "path": "packages/plugin-updater/plugin-updater-0.1.0.0.xml",
           "changelog": []
+        }
+      ]
+    },
+    {
+      "id": "rhythmbuilder",
+      "name": "Rhythm Builder",
+      "category": "General",
+      "author": "Alex Alonso Del Hoyo",
+      "description": "",
+      "guid": "",
+      "latest_version": "1.0.0.1",
+      "releases": [
+        {
+          "version": "1.0.0.1",
+          "date": "2026-12-05",
+          "ma3_min": "2.5.0.0",
+          "ma3_max": "",
+          "size": 412515,
+          "sha256": "6c38ee6c0d86161a6c9ba8d88c871014de6ae4ef581cf4947db8faf35b8ef9a2",
+          "path": "packages/rhythmbuilder/rhythmbuilder-1.0.0.1.xml",
+          "changelog": [
+            "Primera versión"
+          ]
         }
       ]
     },
