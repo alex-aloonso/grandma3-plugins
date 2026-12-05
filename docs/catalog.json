@@ -1,6 +1,6 @@
 {
   "catalog_version": 1,
-  "generated_at": "2026-12-05T15:38:59Z",
+  "generated_at": "2026-12-05T15:45:55Z",
   "base_url": "https://alex-aloonso.github.io/grandma3-plugins",
   "plugins": [
     {
@@ -76,7 +76,7 @@
     },
     {
       "id": "dmxuniversemanager",
-      "name": "DMXUniverseManager",
+      "name": "DMXUniverse Manager",
       "category": "General",
       "author": "Alex Alonso Del Hoyo",
       "description": "",
