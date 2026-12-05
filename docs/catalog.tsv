@@ -1,4 +1,4 @@
-catalog_version	1	2026-12-05T15:29:37Z
+catalog_version	1	2026-12-05T15:30:44Z
 id	name	category	version	latest	date	ma3_min	ma3_max	size	sha256	path	guid	changelog
 autorecipe	AutoRecipe	General	1.4.1.0	1	2026-12-05	2.5.0.0		100342	b6b79c11a0a094cfde20111910bcdf7b918218b48cdc155df7d89fa522816623	packages/autorecipe/autorecipe-1.4.1.0.xml	01 D8 0B BC 4F FB 42 12 98 E8 0B BF A9 5B 2D 8D	Versión 1.4.1.0
 autorecipe	AutoRecipe	General	1.4.0.0	0	2026-12-04	2.5.0.0		96189	593d27a08754459e9bb934d59be469cda34b3e29bafb0b0b4e6e305a4cf6396b	packages/autorecipe/autorecipe-1.4.0.0.xml	01 D8 0B BC 4F FB 42 12 98 E8 0B BF A9 5B 2D 8D	Versión 1.4.0.0
