@@ -1,6 +1,6 @@
 {
   "catalog_version": 1,
-  "generated_at": "2026-12-05T19:34:58Z",
+  "generated_at": "2026-12-05T19:36:53Z",
   "base_url": "https://alex-aloonso.github.io/grandma3-plugins",
   "plugins": [
     {
@@ -310,8 +310,20 @@
       "author": "Alex Alonso Del Hoyo",
       "description": "",
       "guid": "",
-      "latest_version": "1.1.4.151",
+      "latest_version": "1.1.4.152",
       "releases": [
+        {
+          "version": "1.1.4.152",
+          "date": "2026-12-05",
+          "ma3_min": "2.5.0.0",
+          "ma3_max": "",
+          "size": 662285,
+          "sha256": "2302bda5a181dfe0f53ce54d8c53f011296f30e97f581748c0a82f793d15aee8",
+          "path": "packages/tccommanderpro/tccommanderpro-1.1.4.152.xml",
+          "changelog": [
+            "Versión 1.1.4.152"
+          ]
+        },
         {
           "version": "1.1.4.151",
           "date": "2026-12-03",
