@@ -1,6 +1,6 @@
 ﻿<?xml version="1.0" encoding="UTF-8"?>
 <GMA3 DataVersion="2.5.1.1">
-    <UserPlugin Name="AutoRecipe" Appearance="ALEX ALONSO" Author="Alex Alonso del Hoyo" Version="1.4.0.0">
+    <UserPlugin Name="AutoRecipe" Appearance="ALEX ALONSO" Author="Alex Alonso Del Hoyo" Version="1.4.0.0">
         <DependencyExport Size="1">
             <Dependency RelAddr="ShowData.Appearances.&apos;ALEX ALONSO&apos;" RelAddrNum="14.4.43" Address="ShowData.Appearances.&apos;ALEX ALONSO&apos;" AddressNum="14.4.43">
                 <Appearance Name="ALEX ALONSO" Guid="0D 49 20 01 87 57 3B 39 B4 32 78 FC 25 74 A9 A5" Color="1.0000000000,1.0000000000,1.0000000000,1.0000000000" MediaFileName="CUSTOM/NEW LOGO FIRMA 1 LINEA.png">

@@ -1,6 +1,6 @@
 {
   "id": "dmxuniversemanager",
-  "name": "DMXUniverse Manager",
+  "name": "DMXUniverseManager",
   "category": "General",
   "author": "Alex Alonso Del Hoyo",
   "description": "",
@@ -19,6 +19,14 @@
       "ma3_max": "",
       "changelog": [
         "Versión 1.7.1.51"
+      ]
+    },
+    "1.7.2.49": {
+      "date": "2026-12-05",
+      "ma3_min": "2.5.0.0",
+      "ma3_max": "",
+      "changelog": [
+        "Versión 1.7.2.49"
       ]
     }
   }

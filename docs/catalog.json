@@ -1,6 +1,6 @@
 {
   "catalog_version": 1,
-  "generated_at": "2026-12-05T15:30:44Z",
+  "generated_at": "2026-12-05T15:37:11Z",
   "base_url": "https://alex-aloonso.github.io/grandma3-plugins",
   "plugins": [
     {
@@ -17,8 +17,8 @@
           "date": "2026-12-05",
           "ma3_min": "2.5.0.0",
           "ma3_max": "",
-          "size": 100342,
-          "sha256": "b6b79c11a0a094cfde20111910bcdf7b918218b48cdc155df7d89fa522816623",
+          "size": 100436,
+          "sha256": "d3618edba1f885f6ff326b936a4c9bfe2917cf0b365173f4c49b026c7050b5fe",
           "path": "packages/autorecipe/autorecipe-1.4.1.0.xml",
           "changelog": [
             "Versión 1.4.1.0"
@@ -29,8 +29,8 @@
           "date": "2026-12-04",
           "ma3_min": "2.5.0.0",
           "ma3_max": "",
-          "size": 96189,
-          "sha256": "593d27a08754459e9bb934d59be469cda34b3e29bafb0b0b4e6e305a4cf6396b",
+          "size": 96280,
+          "sha256": "f0b1d8b22bc8ba457d5ab7218fc2e47baef1b791d8df12474d6fef8da7444d38",
           "path": "packages/autorecipe/autorecipe-1.4.0.0.xml",
           "changelog": [
             "Versión 1.4.0.0"
@@ -76,13 +76,25 @@
     },
     {
       "id": "dmxuniversemanager",
-      "name": "DMXUniverse Manager",
+      "name": "DMXUniverseManager",
       "category": "General",
       "author": "Alex Alonso Del Hoyo",
       "description": "",
       "guid": "",
-      "latest_version": "1.7.1.51",
+      "latest_version": "1.7.2.49",
       "releases": [
+        {
+          "version": "1.7.2.49",
+          "date": "2026-12-05",
+          "ma3_min": "2.5.0.0",
+          "ma3_max": "",
+          "size": 632938,
+          "sha256": "050b8e2b141a2143a17c54a412054a5b917c9e5d3254055c4c5699039ffb0358",
+          "path": "packages/dmxuniversemanager/dmxuniversemanager-1.7.2.49.xml",
+          "changelog": [
+            "Versión 1.7.2.49"
+          ]
+        },
         {
           "version": "1.7.1.51",
           "date": "2026-12-04",
