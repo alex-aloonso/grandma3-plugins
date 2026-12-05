@@ -1,3 +1,52 @@
+---------------------------------------------------------------------------------------------
+--   A     L      EEEEE  X   X          A     L      OOO   N   N   SSS   OOO
+--  A A    L      E       X X          A A    L     O   O  NN  N  S     O   O
+-- AAAAA   L      EEEE     X          AAAAA   L     O   O  N N N   SSS  O   O
+-- A   A   L      E       X X         A   A   L     O   O  N  NN      S O   O
+-- A   A   LLLLL  EEEEE  X   X        A   A   LLLLL  OOO   N   N  SSSS   OOO
+---------------------------------------------------------------------------------------------
+---------------------------------------------------------------------------------------------
+-- ALEXALONSO - GRANDMA3 PLUGINS
+---------------------------------------------------------------------------------------------
+---------------------------------------------------------------------------------------------
+---------------------------------------------------------------------------------------------
+-- PLUGIN PROTECTION & LEGAL NOTICE ---------------------------------------------------------
+---------------------------------------------------------------------------------------------
+-- PROTECTED PLUGIN
+--
+-- This plugin, including its source code, structure, logic, algorithms,
+-- functions, components and associated materials, is proprietary and
+-- protected by applicable intellectual property.
+--
+-- UNAUTHORIZED COPYING, CLONING, REPRODUCTION, MODIFICATION, DECOMPILATION,
+-- DISASSEMBLY, REVERSE ENGINEERING OR REDISTRIBUTION OF THIS PLUGIN,
+-- IN WHOLE OR IN PART, IS STRICTLY PROHIBITED.
+--
+-- No person or entity is permitted to extract, replicate, reproduce,
+-- modify, distribute, sublicense, sell, lease, share, publish or otherwise
+-- make this plugin, its code or any of its components available to third
+-- parties without the prior express written authorization of the author.
+--
+-- Any attempt to bypass, remove, disable, manipulate or circumvent plugin
+-- protection mechanisms, licensing restrictions, hardware identification
+-- checks or other security measures is strictly prohibited.
+--
+-- ACCESS TO OR USE OF THIS PLUGIN DOES NOT GRANT ANY OWNERSHIP RIGHTS,
+-- LICENSE RIGHTS OR PERMISSION TO COPY, MODIFY OR DISTRIBUTE ITS CONTENT.
+--
+-- By accessing or using this plugin, you acknowledge and agree to comply
+-- with all applicable licensing terms.
+---------------------------------------------------------------------------------------------
+---------------------------------------------------------------------------------------------
+-- AUTHOR & CONTACT -------------------------------------------------------------------------
+---------------------------------------------------------------------------------------------
+-- Author: Alex Alonso Del Hoyo
+-- Email: admin@alexalonso.design
+-- Website: https://www.alexalonso.design
+--
+-- Unauthorized reproduction, modification or distribution is strictly prohibited.
+---------------------------------------------------------------------------------------------
+
 -- ============================================================
 -- Alonso Plugins  (Alex Alonso Del Hoyo)
 -- Actualiza los plugins propios desde un catalogo estatico firmado.
@@ -8,7 +57,7 @@ local componentName = select(2, ...)
 local signalTable = select(3, ...)
 local myHandle = select(4, ...)
 
-local UPD_VERSION = "0.4.6"
+local UPD_VERSION = "0.4.7"
 local SELF_ID = "plugin-updater"
 local BASE_URL = "https://alex-aloonso.github.io/grandma3-plugins"
 local PUB_PEM = [==[-----BEGIN PUBLIC KEY-----
