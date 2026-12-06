@@ -1,6 +1,6 @@
 {
   "id": "positiontools",
-  "name": "Position Tools",
+  "name": "PositionTools",
   "category": "General",
   "author": "Alex Alonso Del Hoyo",
   "description": "",
@@ -10,7 +10,7 @@
       "ma3_min": "2.5.0.0",
       "ma3_max": "",
       "changelog": [
-        "Primera versión"
+        "Versión 0.9.2.0"
       ]
     }
   }
