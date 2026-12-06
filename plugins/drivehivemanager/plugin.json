@@ -1,0 +1,17 @@
+{
+  "id": "drivehivemanager",
+  "name": "DriveHive Manager",
+  "category": "General",
+  "author": "Alex Alonso Del Hoyo",
+  "description": "",
+  "releases": {
+    "1.5.1.1": {
+      "date": "2026-12-06",
+      "ma3_min": "2.5.0.0",
+      "ma3_max": "",
+      "changelog": [
+        "Primera versión"
+      ]
+    }
+  }
+}

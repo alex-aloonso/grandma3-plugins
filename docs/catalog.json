@@ -1,6 +1,6 @@
 {
   "catalog_version": 1,
-  "generated_at": "2026-12-06T00:30:16Z",
+  "generated_at": "2026-12-06T11:24:21Z",
   "base_url": "https://alex-aloonso.github.io/grandma3-plugins",
   "plugins": [
     {
@@ -127,6 +127,29 @@
           "size": 628785,
           "sha256": "6d0b0009cc9ea92c6f3f9cb07fc145f03a94160d389b769d5fe3749c2ad25d23",
           "path": "packages/dmxuniversemanager/dmxuniversemanager-1.7.1.50.xml",
+          "changelog": [
+            "Primera versión"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "drivehivemanager",
+      "name": "DriveHive Manager",
+      "category": "General",
+      "author": "Alex Alonso Del Hoyo",
+      "description": "",
+      "guid": "",
+      "latest_version": "1.5.1.1",
+      "releases": [
+        {
+          "version": "1.5.1.1",
+          "date": "2026-12-06",
+          "ma3_min": "2.5.0.0",
+          "ma3_max": "",
+          "size": 265803,
+          "sha256": "57769ab5b00b12e9828495fe7386d46104e8307aea1d4e1f84175771c2215ad2",
+          "path": "packages/drivehivemanager/drivehivemanager-1.5.1.1.xml",
           "changelog": [
             "Primera versión"
           ]
