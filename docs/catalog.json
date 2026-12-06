@@ -1,6 +1,6 @@
 {
   "catalog_version": 1,
-  "generated_at": "2026-12-05T20:34:15Z",
+  "generated_at": "2026-12-06T00:25:15Z",
   "base_url": "https://alex-aloonso.github.io/grandma3-plugins",
   "plugins": [
     {
@@ -289,6 +289,29 @@
           "sha256": "4480107073715057ffb73f7eb5e7d70a150c065fb2582369980e12dce1ddc7be",
           "path": "packages/plugin-updater/plugin-updater-0.1.0.0.xml",
           "changelog": []
+        }
+      ]
+    },
+    {
+      "id": "positiontools",
+      "name": "Position Tools",
+      "category": "General",
+      "author": "Alex Alonso Del Hoyo",
+      "description": "",
+      "guid": "",
+      "latest_version": "0.9.2.0",
+      "releases": [
+        {
+          "version": "0.9.2.0",
+          "date": "2026-12-06",
+          "ma3_min": "2.5.0.0",
+          "ma3_max": "",
+          "size": 146225,
+          "sha256": "2375e3fc1fad81c36289c07aa7d50fedb819779312dd37f99bd7f9f5bc5f6e98",
+          "path": "packages/positiontools/positiontools-0.9.2.0.xml",
+          "changelog": [
+            "Primera versión"
+          ]
         }
       ]
     },

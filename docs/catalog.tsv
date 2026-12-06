@@ -1,4 +1,4 @@
-catalog_version	1	2026-12-05T20:34:15Z
+catalog_version	1	2026-12-06T00:25:15Z
 id	name	category	version	latest	date	ma3_min	ma3_max	size	sha256	path	guid	changelog
 autorecipe	AutoRecipe	General	1.4.1.1	1	2026-12-05	2.5.0.0		100342	0893580ad74c29716c6fe3598f0fc7da5de9812db496aa790c8649e33e4f0986	packages/autorecipe/autorecipe-1.4.1.1.xml	01 D8 0B BC 4F FB 42 12 98 E8 0B BF A9 5B 2D 8D	Versión 1.4.1.1
 autorecipe	AutoRecipe	General	1.4.1.0	0	2026-12-05	2.5.0.0		100436	d3618edba1f885f6ff326b936a4c9bfe2917cf0b365173f4c49b026c7050b5fe	packages/autorecipe/autorecipe-1.4.1.0.xml	01 D8 0B BC 4F FB 42 12 98 E8 0B BF A9 5B 2D 8D	Versión 1.4.1.0
@@ -21,6 +21,7 @@ plugin-updater	Alonso Plugins	Utilidades	0.3.1.0	0	2026-12-03	2.5.0.0		114386	e3
 plugin-updater	Alonso Plugins	Utilidades	0.3.0.0	0	2026-12-03	2.5.0.0		113311	de0bb51325e1885aa00a36cf213f67c994efc3cded1ed8de47639bb0717b17bf	packages/plugin-updater/plugin-updater-0.3.0.0.xml	B5 44 78 A9 01 FB 52 50 93 33 A6 B5 48 88 BF 3F	Lista separada en instalados y online | Autoactualización más segura | Quitado el botón de refrescar de abajo
 plugin-updater	Alonso Plugins	Utilidades	0.2.0.0	0	2026-12-03	2.5.0.0		110385	c9627cd91bd5d0b1f380fbdc42a2f3c5c604ae5ba5886394af1a366a58c711da	packages/plugin-updater/plugin-updater-0.2.0.0.xml	B5 44 78 A9 01 FB 52 50 93 33 A6 B5 48 88 BF 3F	Nueva interfaz con logo, cabecera y ResizeCorner
 plugin-updater	Alonso Plugins	Utilidades	0.1.0.0	0	2026-12-03	2.5.0.0		47597	4480107073715057ffb73f7eb5e7d70a150c065fb2582369980e12dce1ddc7be	packages/plugin-updater/plugin-updater-0.1.0.0.xml	B5 44 78 A9 01 FB 52 50 93 33 A6 B5 48 88 BF 3F	
+positiontools	Position Tools	General	0.9.2.0	1	2026-12-06	2.5.0.0		146225	2375e3fc1fad81c36289c07aa7d50fedb819779312dd37f99bd7f9f5bc5f6e98	packages/positiontools/positiontools-0.9.2.0.xml		Primera versión
 rhythmbuilder	Rhythm Builder	General	1.0.0.1	1	2026-12-05	2.5.0.0		412515	6c38ee6c0d86161a6c9ba8d88c871014de6ae4ef581cf4947db8faf35b8ef9a2	packages/rhythmbuilder/rhythmbuilder-1.0.0.1.xml		Primera versión
 tccommanderpro	TCcommanderPRO	General	1.1.4.152	1	2026-12-05	2.5.0.0		662285	2302bda5a181dfe0f53ce54d8c53f011296f30e97f581748c0a82f793d15aee8	packages/tccommanderpro/tccommanderpro-1.1.4.152.xml		Versión 1.1.4.152
 tccommanderpro	TCcommanderPRO	General	1.1.4.151	0	2026-12-03	2.5.0.0		658836	ccfda72e64f887961c720dc486ae62fb283d1ddfe99101b4a938774a2e7c364e	packages/tccommanderpro/tccommanderpro-1.1.4.151.xml		Primera versión

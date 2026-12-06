@@ -1,0 +1,17 @@
+{
+  "id": "positiontools",
+  "name": "Position Tools",
+  "category": "General",
+  "author": "Alex Alonso Del Hoyo",
+  "description": "",
+  "releases": {
+    "0.9.2.0": {
+      "date": "2026-12-06",
+      "ma3_min": "2.5.0.0",
+      "ma3_max": "",
+      "changelog": [
+        "Primera versión"
+      ]
+    }
+  }
+}
