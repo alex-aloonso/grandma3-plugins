@@ -52,6 +52,15 @@
       "changelog": [
         "Versión 1.4.1.1"
       ]
+    },
+    "1.6.0.0": {
+      "date": "2026-12-09",
+      "ma3_min": "2.5.0.0",
+      "ma3_max": "",
+      "changelog": [
+        "Versión 1.6.0.0",
+        "Autodetección de ruta para mantener EditRecipe activado"
+      ]
     }
   }
 }
