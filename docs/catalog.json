@@ -1,6 +1,6 @@
 {
   "catalog_version": 1,
-  "generated_at": "2026-12-09T09:07:40Z",
+  "generated_at": "2026-12-17T00:20:45Z",
   "base_url": "https://alex-aloonso.github.io/grandma3-plugins",
   "plugins": [
     {
@@ -10,8 +10,22 @@
       "author": "Alex Alonso Del Hoyo",
       "description": "",
       "guid": "01 D8 0B BC 4F FB 42 12 98 E8 0B BF A9 5B 2D 8D",
-      "latest_version": "1.6.0.0",
+      "latest_version": "1.7.0.0",
       "releases": [
+        {
+          "version": "1.7.0.0",
+          "date": "2026-12-17",
+          "ma3_min": "2.5.0.0",
+          "ma3_max": "",
+          "size": 108169,
+          "sha256": "6c3420ffee1d1836ad50958dc655fd7b23c14190538fdcfc62707de2ad197fc3",
+          "path": "packages/autorecipe/autorecipe-1.7.0.0.xml",
+          "changelog": [
+            "Versión 1.7.0.0",
+            "Autodetección de ruta para mantener EditRecipe activado",
+            "Barra de progreso añadida mientras busca la ruta"
+          ]
+        },
         {
           "version": "1.6.0.0",
           "date": "2026-12-09",
