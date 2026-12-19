@@ -1,4 +1,4 @@
-catalog_version	1	2026-12-19T12:36:15Z
+catalog_version	1	2026-12-19T12:43:39Z
 id	name	category	version	latest	date	ma3_min	ma3_max	size	sha256	path	guid	changelog
 autorecipe	AutoRecipe	General	1.7.0.0	1	2026-12-17	2.5.0.0		108169	6c3420ffee1d1836ad50958dc655fd7b23c14190538fdcfc62707de2ad197fc3	packages/autorecipe/autorecipe-1.7.0.0.xml	01 D8 0B BC 4F FB 42 12 98 E8 0B BF A9 5B 2D 8D	Versión 1.7.0.0 | Autodetección de ruta para mantener EditRecipe activado | Barra de progreso añadida mientras busca la ruta
 autorecipe	AutoRecipe	General	1.6.0.0	0	2026-12-09	2.5.0.0		105910	9f44ff3509c40bce0993a9524f03fffb8cbc6b34254b452510039f1680d93477	packages/autorecipe/autorecipe-1.6.0.0.xml	01 D8 0B BC 4F FB 42 12 98 E8 0B BF A9 5B 2D 8D	Versión 1.6.0.0 | Autodetección de ruta para mantener EditRecipe activado
@@ -27,4 +27,3 @@ plugin-updater	Alonso Plugins	Utilidades	0.3.0.0	0	2026-12-03	2.5.0.0		113311	de
 plugin-updater	Alonso Plugins	Utilidades	0.2.0.0	0	2026-12-03	2.5.0.0		110385	c9627cd91bd5d0b1f380fbdc42a2f3c5c604ae5ba5886394af1a366a58c711da	packages/plugin-updater/plugin-updater-0.2.0.0.xml	B5 44 78 A9 01 FB 52 50 93 33 A6 B5 48 88 BF 3F	Nueva interfaz con logo, cabecera y ResizeCorner
 plugin-updater	Alonso Plugins	Utilidades	0.1.0.0	0	2026-12-03	2.5.0.0		47597	4480107073715057ffb73f7eb5e7d70a150c065fb2582369980e12dce1ddc7be	packages/plugin-updater/plugin-updater-0.1.0.0.xml	B5 44 78 A9 01 FB 52 50 93 33 A6 B5 48 88 BF 3F	
 positiontools	PositionTools	General	0.9.2.0	1	2026-12-06	2.5.0.0		146225	2375e3fc1fad81c36289c07aa7d50fedb819779312dd37f99bd7f9f5bc5f6e98	packages/positiontools/positiontools-0.9.2.0.xml		Versión 0.9.2.0
-programtools	ProgramTools	General	1.22.18.0	1	2026-12-06	2.5.0.0		824007	a706f55932962ea0bfb9c0f48e7663b0d017847a8c58777310531e20bf6ae60b	packages/programtools/programtools-1.22.18.0.xml		Primera versión
