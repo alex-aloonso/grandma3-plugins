@@ -214,11 +214,29 @@ local function hdr(head, name)
 end
 
 local OPENSSL_GET = [[
-printf 'GET %s HTTP/1.0\r\nHost: %s\r\nUser-Agent: PluginUpdater\r\nAccept: */*\r\nConnection: close\r\n\r\n' '{PATH}' '{HOST}' | openssl s_client -quiet -connect {HOST}:{PORT} -servername {HOST} > '{RAW}' 2>'{ERR}'
+printf 'GET %s HTTP/1.0\r\nHost: %s\r\nUser-Agent: PluginUpdater\r\nAccept: */*\r\nConnection: close\r\n\r\n' '{PATH}' '{HOST}' | openssl s_client -quiet {VERIFY} -connect {HOST}:{PORT} -servername {HOST} > '{RAW}' 2>'{ERR}'
 ]]
 
 -- descarga https con openssl s_client + GET HTTP/1.0 (cabeceras y cuerpo se separan en Lua)
-local function fetchOpenssl(id, url, outF)
+local function dechunk(s)
+  local out, i = {}, 1
+  while true do
+    local a, b, size = s:find("^(%x+)[^\n]*\n", i)
+    if not a then return table.concat(out) end
+    local n = tonumber(size, 16) or 0
+    if n == 0 then return table.concat(out) end
+    out[#out + 1] = s:sub(b + 1, b + n)
+    i = b + n + 1
+    if s:sub(i, i + 1) == "\r\n" then i = i + 2 elseif s:sub(i, i) == "\n" then i = i + 1 end
+  end
+end
+
+local function urlEncode(s)
+  return (tostring(s):gsub("[^%w%-_%.~]", function(c) return string.format("%%%02X", c:byte()) end))
+end
+
+-- caFile (opcional): verifica el certificado del servidor y su nombre (necesario si se envia la licencia)
+local function fetchOpenssl(id, url, outF, caFile)
   local cur = url
   for hop = 0, 4 do
     local scheme, host, port, path = parseUrl(cur)
@@ -227,8 +245,9 @@ local function fetchOpenssl(id, url, outF)
     local raw = workDir .. sep .. id .. ".raw"
     local err = workDir .. sep .. id .. ".sslerr"
     os.remove(raw); os.remove(err)
+    local verify = caFile and ("-verify_return_error -verify_hostname '" .. host .. "' -CAfile '" .. caFile .. "'") or ""
     local done, launchSecs, waited = runAsync("ossl_" .. id .. "_" .. hop, OPENSSL_GET, "",
-      { HOST = host, PORT = port, PATH = path, RAW = raw, ERR = err }, TIMEOUT)
+      { HOST = host, PORT = port, PATH = path, RAW = raw, ERR = err, VERIFY = verify }, TIMEOUT)
     info(string.format("  hop %d: lanzado en %d s, espera %.1f s", hop, launchSecs, waited))
     if not done then return false, "sin respuesta en " .. TIMEOUT .. " s" end
     local data = readFile(raw) or ""
@@ -248,8 +267,8 @@ local function fetchOpenssl(id, url, outF)
       cur = loc
     elseif status == 200 then
       local te = hdr(head, "transfer-encoding")
-      if te and te:lower():find("chunked", 1, true) then return false, "respuesta chunked no soportada" end
       local cl = tonumber(hdr(head, "content-length"))
+      if te and te:lower():find("chunked", 1, true) then body = dechunk(body); cl = nil end
       if cl and cl ~= #body then
         return false, string.format("truncada: Content-Length=%d recibido=%d", cl, #body)
       end

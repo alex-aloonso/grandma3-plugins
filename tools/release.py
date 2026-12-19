@@ -6,6 +6,8 @@
 
 - .xml (export de MA3): la version se lee del propio XML.
 - .lua: hay que indicar --name y --version (4 numeros); se empaqueta con tu logo.
+- Plugins de LICENCIA: --product <ProductID> (solo la primera vez). Se guardan en premium/plugins/<id>/ (fuera de git),
+  y con --push se suben al servidor de licencias en vez de a GitHub. Para pasar uno ya publicado: tools/make_premium.py
 - Copia a plugins/<id>/<id>-<version>.xml, actualiza plugin.json (novedades, categoria...),
   regenera y firma el catalogo y, con --push, lo sube a GitHub.
 """
@@ -27,12 +29,20 @@ ap.add_argument("--name"); ap.add_argument("--version")
 ap.add_argument("--note", action="append", default=[], help="linea de novedades (repetible)")
 ap.add_argument("--category"); ap.add_argument("--description"); ap.add_argument("--ma3-min"); ap.add_argument("--ma3-max")
 ap.add_argument("--no-appearance", action="store_true", help="(.lua) no incluir el logo en el paquete")
-ap.add_argument("--push", action="store_true", help="git add/commit/push al terminar")
+ap.add_argument("--product", help="ProductID de licencia (ALL siempre vale); hace el plugin de licencia")
+ap.add_argument("--push", action="store_true", help="libres: git add/commit/push; de licencia: subir al servidor")
 a = ap.parse_args()
 if not re.fullmatch(r"[a-z0-9][a-z0-9\-]*", a.id): sys.exit("--id: solo minusculas, numeros y guiones")
 src = Path(a.file)
 if not src.exists(): sys.exit(f"No existe {src}")
-pdir = ROOT / "plugins" / a.id; pdir.mkdir(parents=True, exist_ok=True)
+free_dir = ROOT / "plugins" / a.id
+prem_dir = ROOT / "premium" / "plugins" / a.id
+premium = bool(a.product) or prem_dir.exists()
+if premium and list(free_dir.glob("*.xml")):
+    sys.exit(f"'{a.id}' ya esta publicado como LIBRE en plugins/. Para pasarlo a licencia usa: py tools/make_premium.py {a.id} --product <ProductID>")
+if premium and a.product and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 _\-]*", a.product): sys.exit("--product: letras, numeros, espacios, _ y -")
+pdir = prem_dir if premium else free_dir
+pdir.mkdir(parents=True, exist_ok=True)
 
 if src.suffix.lower() == ".xml":
     up = ET.parse(src).getroot().find("UserPlugin")
@@ -58,9 +68,13 @@ if dest.exists() and dest.read_bytes() != data:
 dest.write_bytes(data)
 print(f"Copiado {dest.relative_to(ROOT)}")
 
-run(sys.executable, "tools/publish.py", check=False)      # crea/actualiza plugin.json
 mp = pdir / "plugin.json"
+if premium and not mp.exists():
+    mp.write_text(json.dumps({"id": a.id, "name": name, "category": "General", "author": "Alex Alonso Del Hoyo",
+                              "description": "", "product": a.product, "releases": {}}, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+run(sys.executable, "tools/publish.py", check=False)      # crea/actualiza plugin.json
 meta = json.loads(mp.read_text(encoding="utf-8"))
+if premium and a.product: meta["product"] = a.product
 meta["name"] = name if not meta.get("name") or a.name else meta["name"]
 for k in ("category", "description"):
     if getattr(a, k): meta[k] = getattr(a, k)
@@ -71,7 +85,12 @@ if a.ma3_max: rel["ma3_max"] = a.ma3_max
 mp.write_text(json.dumps(meta, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 run(sys.executable, "tools/publish.py")
 if not a.note: print("AVISO: sin --note: la version sale sin novedades.")
-if a.push:
+if premium:
+    if a.push:
+        run(sys.executable, "tools/push_premium.py", "--id", a.id)
+    else:
+        print(f"\nPlugin de LICENCIA (producto {meta['product']}). Para subirlo al servidor:\n  py tools/push_premium.py --id {a.id}")
+elif a.push:
     run("git", "add", "-A")
     run("git", "commit", "-m", f"{name} {ver}")
     run("git", "push")

@@ -10,6 +10,12 @@ def sign_file(path, out, private=os.path.expanduser("~/.plugin-updater/private.k
     assert p256.verify(p256.public(d), msg, r, s)
     open(out, "w", newline="\n").write("der=%s\nraw=%s\n" % (
         base64.b64encode(p256.sig_der(r, s)).decode(), base64.b64encode(p256.sig_raw(r, s)).decode()))
+def sign_bytes(msg, private=os.path.expanduser("~/.plugin-updater/private.key")):
+    """Devuelve (raw_b64, der_b64) de la firma ECDSA P-256 de unos bytes."""
+    d = int(open(private).read().strip(), 16)
+    r, s = p256.sign(d, msg)
+    assert p256.verify(p256.public(d), msg, r, s)
+    return base64.b64encode(p256.sig_raw(r, s)).decode(), base64.b64encode(p256.sig_der(r, s)).decode()
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("file"); ap.add_argument("-o")
     ap.add_argument("--private", default=os.path.expanduser("~/.plugin-updater/private.key"))

@@ -57,12 +57,16 @@ local componentName = select(2, ...)
 local signalTable = select(3, ...)
 local myHandle = select(4, ...)
 
-local UPD_VERSION = "0.4.7"
+local UPD_VERSION = "0.5.0"
 local SELF_ID = "plugin-updater"
 local BASE_URL = "__BASE_URL__"
 local PUB_PEM = [==[__PUBKEY_PEM__]==]
 local PUB_CNG = "__PUBKEY_CNG__"
 local TIMEOUT = 40
+local LICENSE_URL = "__LICENSE_URL__"       -- servidor de licencias (Apps Script); vacio = sin plugins de licencia
+local LICENSE_VAR = "AlonsoPlugins_RegisteredLicense"
+local PREMIUM_CACHE_DAYS = 14               -- copia local del catalogo de licencia para verlo sin conexion
+local function licenseEnabled() return LICENSE_URL:sub(1, 8) == "https://" end
 
 local sep = "/"
 pcall(function() sep = GetPathSeparator() or "/" end)
@@ -83,6 +87,7 @@ end
 local function info(msg) log(msg) end
 
 --@@INCLUDE common.lua@@
+--@@INCLUDE google_ca.lua@@
 
 -- ------------------------------------------------------------
 -- Utilidades
@@ -199,15 +204,24 @@ local HAS_CURL = nil
 local DL_POSIX = "curl -fsSL --max-time 25 -o '{OUT}' '{URL}' 2>'{ERR}'\necho $? > '{META}'\n"
 local DL_WIN = 'curl.exe -fsSL --max-time 25 -o "{OUT}" "{URL}" 2>"{ERR}"\r\n(echo %ERRORLEVEL%)>"{META}"\r\n'
 
-local function fetchRaw(id, url, outF)
+local function caFile()
+  local f = workDir .. sep .. "google_ca.pem"
+  if fileSize(f) ~= #GOOGLE_CA then writeFile(f, GOOGLE_CA) end
+  return f
+end
+
+-- secure = true: se envia la licencia, asi que el certificado del servidor se verifica siempre
+local function fetchRaw(id, url, outF, secure)
   os.remove(outF)
-  if url:find("[%s'\"%%&|<>^]") then return false, "url no valida" end
+  -- la URL va entre comillas en el script: solo se prohiben las que las romperian (en .bat el % se duplica)
+  if url:find("[%s'\"]") then return false, "url no valida" end
+  local urlSh = isWin and (url:gsub("%%", "%%%%")) or url
   if HAS_CURL == nil then HAS_CURL = hasTool(isWin and "curl.exe" or "curl") end
   if HAS_CURL then
     local meta = workDir .. sep .. id .. ".meta"
     local err = workDir .. sep .. id .. ".err"
     os.remove(meta)
-    local done = runAsync("dl_" .. id, DL_POSIX, DL_WIN, { OUT = outF, URL = url, ERR = err, META = meta }, TIMEOUT)
+    local done = runAsync("dl_" .. id, DL_POSIX, DL_WIN, { OUT = outF, URL = urlSh, ERR = err, META = meta }, TIMEOUT)
     if not done then return false, "sin respuesta en " .. TIMEOUT .. " s" end
     local rc = tonumber((readFile(meta) or ""):match("%-?%d+"))
     if rc ~= 0 or (fileSize(outF) or 0) == 0 then
@@ -215,12 +229,12 @@ local function fetchRaw(id, url, outF)
     end
     return true
   end
-  return fetchOpenssl(id, url, outF)
+  return fetchOpenssl(id, url, outF, secure and caFile() or nil)
 end
 
 -- cualquier fallo de descarga se reduce a "NET": nada de URL ni host en popups ni en el log
-local function fetch(id, url, outF)
-  local ok, e = fetchRaw(id, url, outF)
+local function fetch(id, url, outF, secure)
+  local ok, e = fetchRaw(id, url, outF, secure)
   if ok then return true end
   if e == "url no valida" then return false, e end
   return false, "NET"
@@ -302,6 +316,178 @@ local function parseCatalog(text)
   return { generated = h[3] or "", entries = order, byId = byId }
 end
 
+-- ------------------------------------------------------------
+-- Licencia (opcional): sin ella solo se ven los plugins libres; con ella, ademas, los que cubre su ProductID
+-- ------------------------------------------------------------
+local function trim(s) return (tostring(s or ""):gsub("^%s+", ""):gsub("%s+$", "")) end
+
+local function licenseFile() return workDir .. sep .. "license.txt" end
+
+local function loadLicenseKey()
+  local k = ""
+  pcall(function() k = trim(GetVar(GlobalVars(), LICENSE_VAR) or "") end)
+  if k == "" then k = trim(readFile(licenseFile()) or "") end
+  return k
+end
+
+local function saveLicenseKey(k)
+  k = trim(k)
+  pcall(function() SetVar(GlobalVars(), LICENSE_VAR, k) end)
+  if k == "" then os.remove(licenseFile()) else writeFile(licenseFile(), k .. "\n") end
+end
+
+local PS_VERIFY_BATCH = [==[
+$ErrorActionPreference = 'Stop'
+$dir = '{DIR}'
+try {
+  $blob = [Convert]::FromBase64String('{BLOB}')
+  $key = [System.Security.Cryptography.CngKey]::Import($blob, [System.Security.Cryptography.CngKeyBlobFormat]::EccPublicBlob)
+  $ec = New-Object System.Security.Cryptography.ECDsaCng($key)
+  for ($i = 1; $i -le {N}; $i++) {
+    try {
+      $sig = [IO.File]::ReadAllBytes("$dir\prem_$i.sig")
+      $msg = [IO.File]::ReadAllBytes("$dir\prem_$i.msg")
+      if ($ec.VerifyData($msg, $sig, [System.Security.Cryptography.HashAlgorithmName]::SHA256)) { Write-Output "GOOD=$i" }
+    } catch { }
+  }
+} catch { Write-Output ("ERROR: " + $_.Exception.Message) }
+Write-Output "END"
+]==]
+
+local PREM_SH = [==[
+i=1
+while [ $i -le {N} ]; do
+  if openssl dgst -sha256 -verify '{PUB}' -signature '{DIR}/prem_'$i'.der' '{DIR}/prem_'$i'.msg' >/dev/null 2>&1; then echo "GOOD=$i"; fi
+  i=$((i+1))
+done > '{RES}'
+echo END >> '{RES}'
+]==]
+
+-- verifica la firma de cada fila (un solo proceso externo); devuelve {[i]=true} de las filas validas
+local function verifyBatch(msgs, raws, ders)
+  local n, good = #msgs, {}
+  if n == 0 then return good end
+  local res = workDir .. sep .. "prem_verify.txt"
+  os.remove(res)
+  for i = 1, n do writeFile(workDir .. sep .. "prem_" .. i .. ".msg", msgs[i]) end
+  local done
+  if isWin then
+    for i = 1, n do writeFile(workDir .. sep .. "prem_" .. i .. ".sig", b64dec(raws[i])) end
+    local ps1 = workDir .. sep .. "verify_batch.ps1"
+    writeFile(ps1, render(PS_VERIFY_BATCH, { DIR = workDir, BLOB = PUB_CNG, N = tostring(n) }))
+    done = runAsync("verifyb", "", 'powershell -NoProfile -ExecutionPolicy Bypass -File "{PS1}" > "{RES}" 2>&1',
+      { PS1 = ps1, RES = res }, TIMEOUT)
+  else
+    local pub = workDir .. sep .. "pub.pem"
+    writeFile(pub, PUB_PEM)
+    for i = 1, n do writeFile(workDir .. sep .. "prem_" .. i .. ".der", b64dec(ders[i])) end
+    done = runAsync("verifyb", PREM_SH, "", { N = tostring(n), PUB = pub, DIR = workDir, RES = res }, TIMEOUT)
+  end
+  local t = done and (readFile(res) or "") or ""
+  for i in t:gmatch("GOOD=(%d+)") do good[tonumber(i)] = true end
+  for i = 1, n do
+    os.remove(workDir .. sep .. "prem_" .. i .. ".msg"); os.remove(workDir .. sep .. "prem_" .. i .. ".sig")
+    os.remove(workDir .. sep .. "prem_" .. i .. ".der")
+  end
+  return good
+end
+
+-- respuesta del servidor: linea 1 "OK<TAB>hora<TAB>cliente<TAB>hasta<TAB>tipo" o "ERR<TAB>codigo"; despues una fila por version
+local function applyPremium(cat, text, offline)
+  local lines = {}
+  for l in text:gmatch("[^\n]+") do lines[#lines + 1] = (l:gsub("\r$", "")) end
+  local h = split(lines[1] or "")
+  if h[1] ~= "OK" then
+    S.licenseInfo = { state = "invalid", code = tostring(h[2] or "ERROR") }
+    log("licencia no aceptada: " .. S.licenseInfo.code)
+    return false
+  end
+  local rows, msgs, raws, ders = {}, {}, {}, {}
+  for i = 2, #lines do
+    local f = split(lines[i])
+    if #f >= 14 and safeId(f[1]) and knownVer(f[5]) and (f[10] or ""):match("^%x+$") and #f[10] == 64
+       and (f[13] or ""):match("^[%w+/=]+$") and (f[14] or ""):match("^[%w+/=]+$") then
+      rows[#rows + 1] = f
+      msgs[#msgs + 1] = "PREMIUM1\t" .. table.concat(f, "\t", 1, 12)
+      raws[#raws + 1] = f[13]; ders[#ders + 1] = f[14]
+    end
+  end
+  local good = verifyBatch(msgs, raws, ders)
+  local nbad, added, seen = 0, 0, {}
+  for i, f in ipairs(rows) do
+    if good[i] then
+      local id = f[1]
+      local e = cat.byId[id]
+      if e and not e.premium then
+        log("premium ignorado (id duplicado con uno libre): " .. id)
+      else
+        if not e then
+          e = { id = id, name = f[2], category = f[3], premium = true, product = f[4], releases = {} }
+          cat.byId[id] = e; cat.entries[#cat.entries + 1] = e
+        end
+        e.releases[#e.releases + 1] = { id = id, version = normVer(f[5]), date = f[6], ma3_min = f[7], ma3_max = f[8],
+          size = tonumber(f[9]), sha256 = f[10]:lower(), guid = f[11], changelog = f[12], premium = true, product = f[4] }
+        if not seen[id] then seen[id] = true; added = added + 1 end
+      end
+    else
+      nbad = nbad + 1
+    end
+  end
+  for id in pairs(seen) do
+    table.sort(cat.byId[id].releases, function(a, b) return vercmp(a.version, b.version) > 0 end)
+  end
+  if nbad > 0 then log(string.format("premium: %d fila(s) con firma no valida descartadas", nbad)) end
+  S.licenseInfo = { state = "ok", customer = h[3] or "", validUntil = h[4] or "", type = h[5] or "", count = added,
+                    offline = offline == true, rejected = nbad }
+  log(string.format("licencia OK: %d plugin(s) de licencia%s", added, offline and " (copia local)" or ""))
+  return true
+end
+
+local function loadPremium(cat)
+  S.licenseInfo = nil
+  local key = loadLicenseKey()
+  if key == "" or not licenseEnabled() then return end
+  local outF = workDir .. sep .. "premium.txt"
+  local cacheF, cacheT = workDir .. sep .. "premium_cache.txt", workDir .. sep .. "premium_cache.ts"
+  local ok, e = fetch("premium", LICENSE_URL .. "?action=catalog&license=" .. urlEncode(key), outF, true)
+  if ok then
+    local text = readFile(outF) or ""
+    os.remove(outF)
+    if applyPremium(cat, text, false) then
+      writeFile(cacheF, text); writeFile(cacheT, tostring(os.time()))
+    end
+    return
+  end
+  -- sin conexion: copia local reciente (solo para ver el catalogo; instalar siempre requiere internet)
+  local text = readFile(cacheF) or ""
+  local ts = tonumber((readFile(cacheT) or ""):match("%d+")) or 0
+  local hh = split((text:match("^[^\n]*") or ""):gsub("\r$", ""))
+  local today = os.date("%Y-%m-%d")
+  if hh[1] == "OK" and os.time() - ts <= PREMIUM_CACHE_DAYS * 86400 and (hh[4] or "") >= today then
+    applyPremium(cat, text, true)
+  else
+    S.licenseInfo = { state = "offline" }
+    log("licencia: sin conexion y sin copia local valida")
+  end
+end
+
+local function licenseSummary()
+  local key = loadLicenseKey()
+  local li = S.licenseInfo
+  if key == "" then return "Sin licencia: solo plugins libres. El botón LICENCIA añade los de tu licencia" end
+  if not li then return "Licencia guardada" end
+  if li.state == "ok" then
+    local who = (li.customer ~= "" and (li.customer .. "  -  ") or "")
+    local untilTxt = (li.validUntil ~= "" and ("hasta " .. li.validUntil .. "  -  ") or "")
+    return string.format("Licencia válida  -  %s%s%d plugin(s) de licencia%s", who, untilTxt, li.count or 0,
+      li.offline and "  (sin conexión)" or "")
+  elseif li.state == "invalid" then
+    if li.code == "EXPIRED" then return "Licencia caducada: solo plugins libres" end
+    return "Licencia no válida: solo plugins libres"
+  end
+  return "No se pudo comprobar la licencia (sin conexión)"
+end
+
 local function loadCatalog()
   local t = tostring(os.time())
   local cat, sig = workDir .. sep .. "catalog.tsv", workDir .. sep .. "catalog.sig"
@@ -320,6 +506,8 @@ local function loadCatalog()
   meta.last_generated = c.generated
   saveRegistry(reg, meta)
   log("catalogo OK: " .. #c.entries .. " plugins, generado " .. c.generated)
+  local okp, ep2 = pcall(loadPremium, c)
+  if not okp then S.licenseInfo = { state = "offline" }; log("licencia: error interno") end
   return c
 end
 
@@ -387,7 +575,23 @@ local function installRow(row, deferImport)
   if not rel then return false, "sin version compatible" end
   log(string.format("instalar %s %s", e.id, rel.version))
   local pkg = workDir .. sep .. "pkg_" .. e.id .. ".xml"
-  local okd, ed = fetch("pkg", BASE_URL .. "/" .. rel.path, pkg)
+  local okd, ed
+  if rel.premium then
+    -- paquete de licencia: el servidor lo entrega solo si la licencia sigue siendo valida (en base64)
+    local tmp = pkg .. ".b64"
+    okd, ed = fetch("pkgp", LICENSE_URL .. "?action=package&license=" .. urlEncode(loadLicenseKey())
+      .. "&id=" .. urlEncode(e.id) .. "&version=" .. urlEncode(rel.version), tmp, true)
+    if okd then
+      local txt = readFile(tmp) or ""
+      os.remove(tmp)
+      local first = txt:match("^[^\n]*") or ""
+      if not first:match("^OK") then return false, "licencia no valida o caducada" end
+      local bin = b64dec(txt:sub(#first + 2))
+      if #bin == 0 or not writeFile(pkg, bin) then return false, "paquete vacio o ilegible" end
+    end
+  else
+    okd, ed = fetch("pkg", BASE_URL .. "/" .. rel.path, pkg)
+  end
   if not okd then return false, (ed == "NET") and "sin conexion a internet" or ("descarga: " .. tostring(ed)) end
   local sz = fileSize(pkg)
   if rel.size and sz ~= rel.size then os.remove(pkg); return false, string.format("tamano %s != %s", tostring(sz), tostring(rel.size)) end
@@ -512,15 +716,16 @@ local LABEL = { NEW = "Nuevo: toca para instalar", UPDATE = "Actualización disp
                 INCOMPAT = "No compatible con esta MA3" }
 
 local function rowText(r)
+  local lic = r.entry.premium and "  [LICENCIA]" or ""
   local cur = r.version and ("v" .. r.version) or (r.inst and "v?" or "sin instalar")
   local tgt = r.target and ("v" .. r.target.version) or "-"
   if r.status == "UPDATE" or r.status == "UNKNOWN" then
-    return string.format("%s     %s  >  %s     %s", r.entry.name, cur, tgt, LABEL[r.status])
+    return string.format("%s%s     %s  >  %s     %s", r.entry.name, lic, cur, tgt, LABEL[r.status])
   elseif r.status == "NEW" then
     local cat = (r.entry.category or "") ~= "" and ("     " .. r.entry.category) or ""
-    return string.format("%s%s     %s     %s", r.entry.name, cat, tgt, LABEL[r.status])
+    return string.format("%s%s%s     %s     %s", r.entry.name, lic, cat, tgt, LABEL[r.status])
   end
-  return string.format("%s     %s     %s", r.entry.name, cur, LABEL[r.status] or r.status)
+  return string.format("%s%s     %s     %s", r.entry.name, lic, cur, LABEL[r.status] or r.status)
 end
 
 local function closeUI()
@@ -562,21 +767,27 @@ local function buildUI(rows)
   P(base, "AutoClose", "No"); P(base, "CloseOnEscape", "Yes")
 
   -- cabecera: logo + titulo + firma | info | refrescar | cerrar
-  local tb = base:Append("TitleBar"); tb.Columns = 4; tb.Rows = 1; tb.Anchors = "0,0"
+  local tb = base:Append("TitleBar"); tb.Columns = 5; tb.Rows = 1; tb.Anchors = "0,0"
   tb[1][1].SizePolicy = "Fixed"; tb[1][1].Size = 52
-  tb[2][2].SizePolicy = "Fixed"; tb[2][2].Size = 48
+  tb[2][2].SizePolicy = "Fixed"; tb[2][2].Size = 150
   tb[2][3].SizePolicy = "Fixed"; tb[2][3].Size = 48
-  tb[2][4].SizePolicy = "Fixed"; tb[2][4].Size = 50
+  tb[2][4].SizePolicy = "Fixed"; tb[2][4].Size = 48
+  tb[2][5].SizePolicy = "Fixed"; tb[2][5].Size = 50
   local t = tb:Append("TitleButton"); t.Text = PLUGIN_TITLE; t.Texture = "corner1"; t.Anchors = "0,0"
   if S.logoOk then P(t, "Icon", LOGO_NAME) end
   P(t, "ShowAdditionalInfo", "Yes"); P(t, "AdditionalInfo", PLUGIN_SIGNATURE)
-  local ib = tb:Append("Button"); ib.Text = ""; ib.Anchors = "1,0"; ib.W = 48; ib.H = "100%"
+  if licenseEnabled() then
+    local lb = tb:Append("Button"); lb.Text = "LICENCIA"; lb.Anchors = "1,0"; lb.W = 150; lb.H = "100%"; lb.Name = "license"
+    P(lb, "Font", "Medium20"); P(lb, "HasHover", "Yes"); P(lb, "TextAutoAdjust", "Yes")
+    lb.PluginComponent = myHandle; lb.Clicked = "UpdBtn"
+  end
+  local ib = tb:Append("Button"); ib.Text = ""; ib.Anchors = "2,0"; ib.W = 48; ib.H = "100%"
   P(ib, "Icon", "object_info"); P(ib, "HasHover", "Yes"); ib.Name = "info"
   ib.PluginComponent = myHandle; ib.Clicked = "UpdBtn"
-  local rb = tb:Append("Button"); rb.Text = ""; rb.Anchors = "2,0"; rb.W = 48; rb.H = "100%"
+  local rb = tb:Append("Button"); rb.Text = ""; rb.Anchors = "3,0"; rb.W = 48; rb.H = "100%"
   P(rb, "Icon", "refresh"); P(rb, "HasHover", "Yes"); rb.Name = "refresh"
   rb.PluginComponent = myHandle; rb.Clicked = "UpdBtn"
-  local x = tb:Append("CloseButton"); x.Anchors = "3,0"; x.H = "100%"; x.Texture = "corner2"
+  local x = tb:Append("CloseButton"); x.Anchors = "4,0"; x.H = "100%"; x.Texture = "corner2"
   x.PluginComponent = myHandle; x.Clicked = "UpdClose"
 
   -- cuerpo: pestanas | lista con scroll | pie
@@ -641,7 +852,7 @@ local function buildUI(rows)
   for _, i in ipairs(inst) do local st2 = rows[i].status; if st2 == "UPDATE" or st2 == "UNKNOWN" then up = up + 1 end end
   local defaultMsg = (tab == "show")
     and (up > 0 and string.format("%d por actualizar. Toca un plugin para ver sus novedades", up) or "Todo al día. Toca un plugin para ver sus novedades")
-    or "Toca un plugin para ver sus novedades e instalarlo"
+    or (licenseEnabled() and licenseSummary() or "Toca un plugin para ver sus novedades e instalarlo")
   local foot = dlg:Append("UILayoutGrid"); foot.Anchors = "0,2"; foot.Rows = 1
   local hintCol
   if tab == "show" then
@@ -861,6 +1072,16 @@ local function run(displayHandle, argument)
           pcall(MessageBox, { title = PLUGIN_TITLE .. " " .. UPD_VERSION,
             message = "EN ESTE SHOW lista los plugins que ya tienes instalados; DISPONIBLES ONLINE, los del catálogo que aún no tienes.\n\nToca un plugin para ver sus novedades e instalarlo o actualizarlo. El botón de refrescar de la cabecera vuelve a descargar el catálogo. ACTUALIZAR TODO actualiza los instalados.\n\nEl catálogo está firmado: si la firma no es válida se rechaza.\n\n" .. PLUGIN_SIGNATURE,
             commands = { { value = 1, name = "OK" } } })
+        elseif a.kind == "license" then
+          local okt, typed = pcall(TextInput, "Licencia (vacío = quitar)", loadLicenseKey())
+          if okt and typed ~= nil then
+            saveLicenseKey(typed)
+            setStatus("Comprobando licencia...")
+            local c2, e2 = loadCatalog()
+            if c2 then
+              cat = c2; S.rows = evaluate(cat); S.tab = "online"; buildUI(S.rows); setStatus(licenseSummary())
+            else setStatus(e2 == "NET" and "Sin conexión a internet" or "No se pudo comprobar la licencia") end
+          end
         elseif a.kind == "refresh" then
           setStatus("Descargando catalogo...")
           local c2, e2 = loadCatalog()

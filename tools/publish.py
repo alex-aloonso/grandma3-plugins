@@ -15,13 +15,17 @@ Salida (para GitHub Pages, carpeta /docs):
 Uso:  python3 tools/publish.py            (publica)
       python3 tools/publish.py --check    (solo valida, no escribe docs/)
 """
-import argparse, base64, csv, datetime, hashlib, html, json, re, shutil, sys
+import argparse, base64, csv, datetime, hashlib, html, json, re, shutil, subprocess, sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PLUGINS = ROOT / "plugins"
 DOCS = ROOT / "docs"
+# Plugins de licencia: NUNCA dentro de docs/ ni de plugins/ (son publicos). Viven en premium/ (ignorado por git)
+PREMIUM = ROOT / "premium"
+PREMIUM_PLUGINS = PREMIUM / "plugins"
+PREMIUM_OUT = PREMIUM / "out"
 CATALOG_VERSION = 1
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 VER_RE = re.compile(r"^\d+\.\d+\.\d+\.\d+$")
@@ -77,9 +81,10 @@ def inspect_xml(path: Path):
 def clean(text, n=300):
     return re.sub(r"[\t\r\n]+", " ", str(text)).strip()[:n]
 
-def collect(cfg):
+def collect(cfg, base=None, premium=False):
+    base = base or PLUGINS
     plugins = []
-    for pdir in sorted(p for p in PLUGINS.iterdir() if p.is_dir()):
+    for pdir in sorted(p for p in base.iterdir() if p.is_dir()):
         pid = pdir.name
         if not ID_RE.match(pid):
             err(f"carpeta '{pid}': el id debe ser minusculas, numeros y guiones"); continue
@@ -107,6 +112,8 @@ def collect(cfg):
                     "author": "Alex Alonso Del Hoyo", "description": "", "releases": {}}
             warn(f"{pid}: creado plugin.json; completa categoria y descripcion")
         meta.setdefault("releases", {})
+        if premium and not str(meta.get("product", "")).strip():
+            err(f"{pid}: plugin de licencia sin \"product\" en plugin.json (ProductID, p. ej. TCcommanderPRO)"); continue
         changed = meta_path.exists() is False
         for ver in found:
             if ver not in meta["releases"]:
@@ -137,6 +144,7 @@ def collect(cfg):
         if not releases: continue
         plugins.append({"id": pid, "name": meta.get("name", pid), "category": meta.get("category", ""),
                         "author": meta.get("author", ""), "description": clean(meta.get("description", ""), 500),
+                        "product": str(meta.get("product", "")).strip(),
                         "guid": next(iter(guids)) if guids else "",
                         "latest_version": releases[0]["version"], "releases": releases})
     return plugins
@@ -216,6 +224,40 @@ small{{color:#666}}</style></head><body>
 </table></body></html>
 """, encoding="utf-8")
 
+def write_premium(plugins, private):
+    """premium/out/: rows.tsv (filas FIRMADAS, 14 columnas) y packages/. Se sube al servidor, no a GitHub."""
+    sys.path.insert(0, str(Path(__file__).parent))
+    from sign import sign_bytes
+    if PREMIUM_OUT.exists():
+        shutil.rmtree(PREMIUM_OUT)
+    (PREMIUM_OUT / "packages").mkdir(parents=True)
+    lines = []
+    for p in plugins:
+        dest = PREMIUM_OUT / "packages" / p["id"]
+        dest.mkdir(parents=True, exist_ok=True)
+        for r in p["releases"]:
+            shutil.copyfile(r["_src"], dest / r["_src"].name)
+            f = [p["id"], clean(p["name"], 80), clean(p["category"], 40), clean(p["product"], 60), r["version"],
+                 r["date"], r["ma3_min"], r["ma3_max"], str(r["size"]), r["sha256"], clean(p["guid"], 60),
+                 " | ".join(r["changelog"])]
+            f = [clean(c, 600) for c in f]
+            raw, der = sign_bytes(("PREMIUM1\t" + "\t".join(f)).encode("utf-8"), private)
+            lines.append("\t".join(f + [raw, der]))
+    (PREMIUM_OUT / "rows.tsv").write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8", newline="\n")
+
+def ensure_gitignore():
+    gi = ROOT / ".gitignore"
+    txt = gi.read_text(encoding="utf-8") if gi.exists() else ""
+    if not re.search(r"^/?premium/?\s*$", txt, re.M):
+        gi.write_text(txt + ("" if txt.endswith("\n") or not txt else "\n") + "premium/\n", encoding="utf-8")
+        print("Anadido premium/ a .gitignore")
+    try:
+        r = subprocess.run(["git", "ls-files", "premium"], cwd=ROOT, capture_output=True, text=True)
+        if r.returncode == 0 and r.stdout.strip():
+            warn("premium/ ESTA en git (publico). Ejecuta: git rm -r --cached premium")
+    except Exception:
+        pass
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--check", action="store_true", help="solo validar")
@@ -225,6 +267,13 @@ def main():
     PLUGINS.mkdir(exist_ok=True)
     cfg = load_config()
     plugins = collect(cfg)
+    premium = []
+    if PREMIUM_PLUGINS.exists():
+        premium = collect(cfg, PREMIUM_PLUGINS, premium=True)
+        clash = {p["id"] for p in plugins} & {p["id"] for p in premium}
+        for c in sorted(clash):
+            err(f"{c}: existe como libre (plugins/) y de licencia (premium/plugins/); deja solo uno")
+        ensure_gitignore()
     for w in warnings: print("AVISO:", w)
     for e in errors: print("ERROR:", e)
     if errors:
@@ -238,8 +287,14 @@ def main():
             from sign import sign_file
             sign_file(DOCS / "catalog.tsv", DOCS / "catalog.sig", a.private)
             print("Catalogo firmado: docs/catalog.sig")
+        if PREMIUM_PLUGINS.exists():
+            if a.no_sign:
+                print("AVISO: los plugins de licencia no se generan con --no-sign")
+            else:
+                write_premium(premium, a.private)
+                print(f"Plugins de licencia firmados en premium/out/ ({sum(len(p['releases']) for p in premium)} versiones); subelos con tools/push_premium.py")
     n = sum(len(p["releases"]) for p in plugins)
-    print(f"{'Validado' if a.check else 'Publicado'}: {len(plugins)} plugins, {n} versiones")
+    print(f"{'Validado' if a.check else 'Publicado'}: {len(plugins)} plugins libres, {n} versiones")
 
 if __name__ == "__main__":
     main()
