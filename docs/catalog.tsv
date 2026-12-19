@@ -1,4 +1,4 @@
-catalog_version	1	2026-12-17T00:20:45Z
+catalog_version	1	2026-12-19T12:07:25Z
 id	name	category	version	latest	date	ma3_min	ma3_max	size	sha256	path	guid	changelog
 autorecipe	AutoRecipe	General	1.7.0.0	1	2026-12-17	2.5.0.0		108169	6c3420ffee1d1836ad50958dc655fd7b23c14190538fdcfc62707de2ad197fc3	packages/autorecipe/autorecipe-1.7.0.0.xml	01 D8 0B BC 4F FB 42 12 98 E8 0B BF A9 5B 2D 8D	Versión 1.7.0.0 | Autodetección de ruta para mantener EditRecipe activado | Barra de progreso añadida mientras busca la ruta
 autorecipe	AutoRecipe	General	1.6.0.0	0	2026-12-09	2.5.0.0		105910	9f44ff3509c40bce0993a9524f03fffb8cbc6b34254b452510039f1680d93477	packages/autorecipe/autorecipe-1.6.0.0.xml	01 D8 0B BC 4F FB 42 12 98 E8 0B BF A9 5B 2D 8D	Versión 1.6.0.0 | Autodetección de ruta para mantener EditRecipe activado
@@ -13,7 +13,8 @@ dmxuniversemanager	DMXUniverse Manager	General	1.7.2.49	1	2026-12-05	2.5.0.0		63
 dmxuniversemanager	DMXUniverse Manager	General	1.7.1.51	0	2026-12-04	2.5.0.0		628785	f4fe9ff5c56078b4d9e378c2ccecd722b2228306785bf064a07e0fe098f0b0de	packages/dmxuniversemanager/dmxuniversemanager-1.7.1.51.xml		Versión 1.7.1.51
 dmxuniversemanager	DMXUniverse Manager	General	1.7.1.50	0	2026-12-04	2.5.0.0		628785	6d0b0009cc9ea92c6f3f9cb07fc145f03a94160d389b769d5fe3749c2ad25d23	packages/dmxuniversemanager/dmxuniversemanager-1.7.1.50.xml		Primera versión
 drivehivemanager	DriveHive Manager	General	1.5.1.1	1	2026-12-06	2.5.0.0		265803	57769ab5b00b12e9828495fe7386d46104e8307aea1d4e1f84175771c2215ad2	packages/drivehivemanager/drivehivemanager-1.5.1.1.xml		Primera versión
-plugin-updater	Alonso Plugins	Utilidades	0.4.7.1	1	2026-12-06	2.5.0.0		111930	ade90b715e9f021a7595fc16ae4cdabd820d5a64fa03622fd0bc1b2f5d3cdaa1	packages/plugin-updater/plugin-updater-0.4.7.1.xml	B5 44 78 A9 01 FB 52 50 93 33 A6 B5 48 88 BF 3F	Versión 0.4.7.1
+plugin-updater	Alonso Plugins	Utilidades	0.5.0.0	1	2026-12-19	2.5.0.0		145588	92b4d29afb32faf56dc632907672547ce7757a71d3bd8492a0f5756a7970aacf	packages/plugin-updater/plugin-updater-0.5.0.0.xml	B5 44 78 A9 01 FB 52 50 93 33 A6 B5 48 88 BF 3F	
+plugin-updater	Alonso Plugins	Utilidades	0.4.7.1	0	2026-12-06	2.5.0.0		111930	ade90b715e9f021a7595fc16ae4cdabd820d5a64fa03622fd0bc1b2f5d3cdaa1	packages/plugin-updater/plugin-updater-0.4.7.1.xml	B5 44 78 A9 01 FB 52 50 93 33 A6 B5 48 88 BF 3F	Versión 0.4.7.1
 plugin-updater	Alonso Plugins	Utilidades	0.4.7.0	0	2026-12-05	2.5.0.0		125638	b1c1c6f27005a4be2bf15d8bf46a6606c36d90edf3138e5f9c9c527df199d00b	packages/plugin-updater/plugin-updater-0.4.7.0.xml	B5 44 78 A9 01 FB 52 50 93 33 A6 B5 48 88 BF 3F	Versión 0.4.7.0
 plugin-updater	Alonso Plugins	Utilidades	0.4.6.0	0	2026-12-04	2.5.0.0		121509	e9a6368ddc8ba9ab5ce648cdeed4359e0a0cca20e4915454263436c369fe7be0	packages/plugin-updater/plugin-updater-0.4.6.0.xml	B5 44 78 A9 01 FB 52 50 93 33 A6 B5 48 88 BF 3F	Aviso sin conexión con logo
 plugin-updater	Alonso Plugins	Utilidades	0.4.5.0	0	2026-12-04	2.5.0.0		117871	6646ae6e39950b6610c7d1e9aba358809841f62721713c5b444961312616b8a8	packages/plugin-updater/plugin-updater-0.4.5.0.xml	B5 44 78 A9 01 FB 52 50 93 33 A6 B5 48 88 BF 3F	Renombrado a Alonso Plugins
@@ -29,5 +30,3 @@ plugin-updater	Alonso Plugins	Utilidades	0.1.0.0	0	2026-12-03	2.5.0.0		47597	448
 positiontools	PositionTools	General	0.9.2.0	1	2026-12-06	2.5.0.0		146225	2375e3fc1fad81c36289c07aa7d50fedb819779312dd37f99bd7f9f5bc5f6e98	packages/positiontools/positiontools-0.9.2.0.xml		Versión 0.9.2.0
 programtools	ProgramTools	General	1.22.18.0	1	2026-12-06	2.5.0.0		824007	a706f55932962ea0bfb9c0f48e7663b0d017847a8c58777310531e20bf6ae60b	packages/programtools/programtools-1.22.18.0.xml		Primera versión
 rhythmbuilder	Rhythm Builder	General	1.0.0.1	1	2026-12-05	2.5.0.0		412515	6c38ee6c0d86161a6c9ba8d88c871014de6ae4ef581cf4947db8faf35b8ef9a2	packages/rhythmbuilder/rhythmbuilder-1.0.0.1.xml		Primera versión
-tccommanderpro	TCcommanderPRO	General	1.1.4.152	1	2026-12-05	2.5.0.0		662285	2302bda5a181dfe0f53ce54d8c53f011296f30e97f581748c0a82f793d15aee8	packages/tccommanderpro/tccommanderpro-1.1.4.152.xml		Versión 1.1.4.152
-tccommanderpro	TCcommanderPRO	General	1.1.4.151	0	2026-12-03	2.5.0.0		658836	ccfda72e64f887961c720dc486ae62fb283d1ddfe99101b4a938774a2e7c364e	packages/tccommanderpro/tccommanderpro-1.1.4.151.xml		Primera versión
