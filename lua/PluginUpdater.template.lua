@@ -57,7 +57,7 @@ local componentName = select(2, ...)
 local signalTable = select(3, ...)
 local myHandle = select(4, ...)
 
-local UPD_VERSION = "0.6.0"
+local UPD_VERSION = "0.6.1"
 local SELF_ID = "plugin-updater"
 local BASE_URL = "__BASE_URL__"
 local PUB_PEM = [==[__PUBKEY_PEM__]==]

@@ -57,7 +57,7 @@ local componentName = select(2, ...)
 local signalTable = select(3, ...)
 local myHandle = select(4, ...)
 
-local UPD_VERSION = "0.6.0"
+local UPD_VERSION = "0.6.1"
 local SELF_ID = "plugin-updater"
 local BASE_URL = "https://alex-aloonso.github.io/grandma3-plugins"
 local PUB_PEM = [==[-----BEGIN PUBLIC KEY-----
@@ -2511,40 +2511,54 @@ local function change(newKey, onDone)
 end
 
 -- ===== Alonso Plugins: peticiones de catalogo/descarga con la licencia registrada =====
+-- Escanea los USB (asi tambien se toma la clave del USB: la consola no la guarda en su disco) y devuelve
+-- la entrada del USB vinculado a la licencia, si esta conectado.
+local function scanEntry()
+  local entry
+  CACHE = {}
+  CACHE.temp, CACHE.drives, CACHE.station = tempDir(), readDriveCollect(), station()
+  scanUsb(true)
+  evaluate()
+  local tok = ST.tok
+  if tok then
+    for _, e in ipairs(ST.entries) do
+      if e.ok then
+        local h = Core.licenseHash(tok.lid, e.canon)
+        for _, t in ipairs(tok.usbList) do if t == h then entry = e end end
+      end
+    end
+  end
+  CACHE = {}
+  return entry
+end
+
+local noLicUntil = 0
 local function registered()
   loadState()
-  return (ST.key or "") ~= "" or (ST.tok ~= nil and ST.tok.lid ~= nil)
+  if (ST.key or "") ~= "" or ST.tok ~= nil or ST.localToken ~= nil then return true end
+  if os.time() < noLicUntil then return false end
+  scanEntry()   -- puede haber una licencia solo en el USB (consola)
+  if (ST.key or "") ~= "" or ST.tok ~= nil then return true end
+  noLicUntil = os.time() + 20
+  return false
 end
 
 -- Pide al servidor (action = catalog | package) con la clave registrada y el USB vinculado.
 -- No bloquea nada: sin licencia devuelve nokey; sin el USB, nousb.
 local function call(action, extra, timeout)
   loadState()
-  if (ST.key or "") == "" then return { http = 0, body = "", nokey = true } end
   local entry
-  if ST.link and ST.link.canon and ST.link.mount and readCopy(ST.link.mount) then
+  -- camino rapido: USB vinculado recordado, su copia del token presente y clave ya disponible
+  if (ST.key or "") ~= "" and ST.link and ST.link.canon and ST.link.mount and readCopy(ST.link.mount) then
     local v, p, sr = ST.link.canon:match("^(%x+)|(%x+)|(.+)$")
     if v then entry = { ok = true, canon = ST.link.canon, vid = v, pid = p, serial = sr, model = "", label = ST.link.name or "" } end
   end
-  if not entry then
-    CACHE = {}
-    CACHE.temp, CACHE.drives, CACHE.station = tempDir(), readDriveCollect(), station()
-    scanUsb(true)
-    evaluate()
-    local tok = ST.tok
-    if tok then
-      for _, e in ipairs(ST.entries) do
-        if e.ok then
-          local h = Core.licenseHash(tok.lid, e.canon)
-          for _, t in ipairs(tok.usbList) do if t == h then entry = e end end
-        end
-      end
-    end
-    CACHE = {}
-  end
+  if not entry then entry = scanEntry() end
+  if (ST.key or "") == "" then return { http = 0, body = "", nokey = true } end
   if not entry then return { http = 0, body = "", nousb = true } end
   return request(action, ST.key, entry, timeout or 40, extra)
 end
+
 
 if __LIC_TEST then
   return { Core = Core, ST = ST, reg = reg, ui = ui, Q = Q, parseWindowsOutput = parseWindowsOutput, buildEntries = buildEntries,
