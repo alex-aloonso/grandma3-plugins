@@ -57,14 +57,13 @@ local componentName = select(2, ...)
 local signalTable = select(3, ...)
 local myHandle = select(4, ...)
 
-local UPD_VERSION = "0.5.0"
+local UPD_VERSION = "0.6.0"
 local SELF_ID = "plugin-updater"
 local BASE_URL = "__BASE_URL__"
 local PUB_PEM = [==[__PUBKEY_PEM__]==]
 local PUB_CNG = "__PUBKEY_CNG__"
 local TIMEOUT = 40
 local LICENSE_URL = "__LICENSE_URL__"       -- servidor de licencias (Apps Script); vacio = sin plugins de licencia
-local LICENSE_VAR = "AlonsoPlugins_RegisteredLicense"
 local PREMIUM_CACHE_DAYS = 14               -- copia local del catalogo de licencia para verlo sin conexion
 local function licenseEnabled() return LICENSE_URL:sub(1, 8) == "https://" end
 
@@ -88,6 +87,7 @@ local function info(msg) log(msg) end
 
 --@@INCLUDE common.lua@@
 --@@INCLUDE google_ca.lua@@
+--@@INCLUDE lic_block@@
 
 -- ------------------------------------------------------------
 -- Utilidades
@@ -321,21 +321,6 @@ end
 -- ------------------------------------------------------------
 local function trim(s) return (tostring(s or ""):gsub("^%s+", ""):gsub("%s+$", "")) end
 
-local function licenseFile() return workDir .. sep .. "license.txt" end
-
-local function loadLicenseKey()
-  local k = ""
-  pcall(function() k = trim(GetVar(GlobalVars(), LICENSE_VAR) or "") end)
-  if k == "" then k = trim(readFile(licenseFile()) or "") end
-  return k
-end
-
-local function saveLicenseKey(k)
-  k = trim(k)
-  pcall(function() SetVar(GlobalVars(), LICENSE_VAR, k) end)
-  if k == "" then os.remove(licenseFile()) else writeFile(licenseFile(), k .. "\n") end
-end
-
 local PS_VERIFY_BATCH = [==[
 $ErrorActionPreference = 'Stop'
 $dir = '{DIR}'
@@ -443,28 +428,54 @@ local function applyPremium(cat, text, offline)
   return true
 end
 
+-- Peticion al servidor de licencias a traves del modulo MA3 PROTECT (licencia + USB vinculado).
+-- Devuelve texto | nil, codigo ("NOKEY", "NOUSB", "NET" o el codigo ERR_ del servidor sin el prefijo)
+local function licCall(action, extra)
+  local okc, r = pcall(LIC.call, action, extra, 40)
+  if not okc or type(r) ~= "table" then log("licencia: error interno"); return nil, "NET" end
+  if r.nokey then return nil, "NOKEY" end
+  if r.nousb then return nil, "NOUSB" end
+  local body = tostring(r.body or ""):gsub("\r", "")
+  if r.http ~= 200 or body == "" then return nil, "NET" end
+  local first = body:match("^[^\n]*") or ""
+  if first:match("^ERR_%u+$") then return nil, first:sub(5) end
+  if first:sub(1, 2) ~= "OK" then return nil, "NET" end
+  return body
+end
+
+local function licRegistered()
+  local ok, v = pcall(LIC.registered)
+  return ok and v == true
+end
+
 local function loadPremium(cat)
   S.licenseInfo = nil
-  local key = loadLicenseKey()
-  if key == "" or not licenseEnabled() then return end
-  local outF = workDir .. sep .. "premium.txt"
+  if not licenseEnabled() or not licRegistered() then return end
   local cacheF, cacheT = workDir .. sep .. "premium_cache.txt", workDir .. sep .. "premium_cache.ts"
-  local ok, e = fetch("premium", LICENSE_URL .. "?action=catalog&license=" .. urlEncode(key), outF, true)
-  if ok then
-    local text = readFile(outF) or ""
-    os.remove(outF)
+  local text, code = licCall("catalog")
+  if text then
     if applyPremium(cat, text, false) then
       writeFile(cacheF, text); writeFile(cacheT, tostring(os.time()))
     end
     return
   end
+  if code == "NOUSB" then
+    S.licenseInfo = { state = "nousb" }
+    log("licencia: el USB vinculado no esta conectado")
+    return
+  end
+  if code ~= "NET" then
+    S.licenseInfo = { state = "invalid", code = tostring(code) }
+    log("licencia no aceptada: " .. tostring(code))
+    return
+  end
   -- sin conexion: copia local reciente (solo para ver el catalogo; instalar siempre requiere internet)
-  local text = readFile(cacheF) or ""
+  local ctext = readFile(cacheF) or ""
   local ts = tonumber((readFile(cacheT) or ""):match("%d+")) or 0
-  local hh = split((text:match("^[^\n]*") or ""):gsub("\r$", ""))
+  local hh = split((ctext:match("^[^\n]*") or ""):gsub("\r$", ""))
   local today = os.date("%Y-%m-%d")
   if hh[1] == "OK" and os.time() - ts <= PREMIUM_CACHE_DAYS * 86400 and (hh[4] or "") >= today then
-    applyPremium(cat, text, true)
+    applyPremium(cat, ctext, true)
   else
     S.licenseInfo = { state = "offline" }
     log("licencia: sin conexion y sin copia local valida")
@@ -472,17 +483,19 @@ local function loadPremium(cat)
 end
 
 local function licenseSummary()
-  local key = loadLicenseKey()
   local li = S.licenseInfo
-  if key == "" then return "Sin licencia: solo plugins libres. El botón LICENCIA añade los de tu licencia" end
-  if not li then return "Licencia guardada" end
+  if not licRegistered() then return "Sin licencia: solo plugins libres. El botón LICENCIA añade los de tu licencia" end
+  if not li then return "Licencia registrada" end
   if li.state == "ok" then
     local who = (li.customer ~= "" and (li.customer .. "  -  ") or "")
     local untilTxt = (li.validUntil ~= "" and ("hasta " .. li.validUntil .. "  -  ") or "")
     return string.format("Licencia válida  -  %s%s%d plugin(s) de licencia%s", who, untilTxt, li.count or 0,
       li.offline and "  (sin conexión)" or "")
+  elseif li.state == "nousb" then
+    return "Conecta el USB vinculado a tu licencia para ver tus plugins"
   elseif li.state == "invalid" then
     if li.code == "EXPIRED" then return "Licencia caducada: solo plugins libres" end
+    if li.code == "NOUSB" then return "Este USB no está vinculado a tu licencia: solo plugins libres" end
     return "Licencia no válida: solo plugins libres"
   end
   return "No se pudo comprobar la licencia (sin conexión)"
@@ -577,18 +590,17 @@ local function installRow(row, deferImport)
   local pkg = workDir .. sep .. "pkg_" .. e.id .. ".xml"
   local okd, ed
   if rel.premium then
-    -- paquete de licencia: el servidor lo entrega solo si la licencia sigue siendo valida (en base64)
-    local tmp = pkg .. ".b64"
-    okd, ed = fetch("pkgp", LICENSE_URL .. "?action=package&license=" .. urlEncode(loadLicenseKey())
-      .. "&id=" .. urlEncode(e.id) .. "&version=" .. urlEncode(rel.version), tmp, true)
-    if okd then
-      local txt = readFile(tmp) or ""
-      os.remove(tmp)
-      local first = txt:match("^[^\n]*") or ""
-      if not first:match("^OK") then return false, "licencia no valida o caducada" end
-      local bin = b64dec(txt:sub(#first + 2))
-      if #bin == 0 or not writeFile(pkg, bin) then return false, "paquete vacio o ilegible" end
+    -- paquete de licencia: el servidor lo entrega solo con licencia valida y USB vinculado (en base64)
+    local body, code = licCall("package", { { "id", e.id }, { "version", rel.version } })
+    if not body then
+      if code == "NET" then return false, "sin conexion a internet" end
+      if code == "NOUSB" or code == "NOKEY" then return false, "conecta el USB vinculado a tu licencia" end
+      return false, "licencia no valida o caducada"
     end
+    local first = body:match("^[^\n]*") or ""
+    local bin = b64dec(body:sub(#first + 2))
+    if #bin == 0 or not writeFile(pkg, bin) then return false, "paquete vacio o ilegible" end
+    okd = true
   else
     okd, ed = fetch("pkg", BASE_URL .. "/" .. rel.path, pkg)
   end
@@ -661,6 +673,7 @@ end
 local PLUGIN_TITLE = "Alonso Plugins"
 local PLUGIN_SIGNATURE = "Alex Alonso Del Hoyo"
 local LOGO_NAME, LOGO_FILE = "PluginUpdaterLogo", "PluginUpdaterLogo.tga"
+updLogoIcon = function() if S.logoOk then return LOGO_NAME end return nil end
 local WIN_W, WIN_H, WIN_MIN_W, WIN_MIN_H = 900, 640, 560, 360
 
 --@@INCLUDE logo.lua@@
@@ -1073,15 +1086,27 @@ local function run(displayHandle, argument)
             message = "EN ESTE SHOW lista los plugins que ya tienes instalados; DISPONIBLES ONLINE, los del catálogo que aún no tienes.\n\nToca un plugin para ver sus novedades e instalarlo o actualizarlo. El botón de refrescar de la cabecera vuelve a descargar el catálogo. ACTUALIZAR TODO actualiza los instalados.\n\nEl catálogo está firmado: si la firma no es válida se rechaza.\n\n" .. PLUGIN_SIGNATURE,
             commands = { { value = 1, name = "OK" } } })
         elseif a.kind == "license" then
-          local okt, typed = pcall(TextInput, "Licencia (vacío = quitar)", loadLicenseKey())
-          if okt and typed ~= nil then
-            saveLicenseKey(typed)
-            setStatus("Comprobando licencia...")
-            local c2, e2 = loadCatalog()
-            if c2 then
-              cat = c2; S.rows = evaluate(cat); S.tab = "online"; buildUI(S.rows); setStatus(licenseSummary())
-            else setStatus(e2 == "NET" and "Sin conexión a internet" or "No se pudo comprobar la licencia") end
+          local doReg = true
+          if licRegistered() then
+            local oki, inf = pcall(LIC.info)
+            if oki and type(inf) == "table" then
+              local r = MessageBox({ title = "Licencia",
+                message = "CLIENTE: " .. tostring(inf.customer ~= "" and inf.customer or "-") .. "\nPRODUCT ID: " .. tostring(inf.productId ~= "" and inf.productId or "-")
+                  .. "\nFECHA LIMITE: " .. tostring(inf.validUntil ~= "" and inf.validUntil or "-") .. "\nUSB VINCULADO: " .. tostring(inf.usbName ~= "" and inf.usbName or "-"),
+                commands = { { value = 2, name = "CAMBIAR LICENCIA" }, { value = 1, name = "OK" } } })
+              doReg = type(r) == "table" and r.result == 2
+            end
           end
+          if doReg then
+            setStatus("Licencia...")
+            local okw = pcall(LIC.showRegistration, updLogoIcon())
+            if okw then pcall(LIC.pump) end
+          end
+          setStatus("Comprobando licencia...")
+          local c2, e2 = loadCatalog()
+          if c2 then
+            cat = c2; S.rows = evaluate(cat); S.tab = "online"; buildUI(S.rows); setStatus(licenseSummary())
+          else setStatus(e2 == "NET" and "Sin conexión a internet" or "No se pudo comprobar la licencia") end
         elseif a.kind == "refresh" then
           setStatus("Descargando catalogo...")
           local c2, e2 = loadCatalog()

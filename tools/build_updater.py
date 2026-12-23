@@ -31,6 +31,87 @@ common = open(os.path.join(ROOT, "lua", "common.lua"), encoding="utf-8").read()
 logo = open(os.path.join(ROOT, "lua", "logo.lua"), encoding="utf-8").read()
 gca = open(os.path.join(ROOT, "lua", "google_ca.lua"), encoding="utf-8").read()
 src = src.replace("--@@INCLUDE common.lua@@", common).replace("--@@INCLUDE logo.lua@@", logo).replace("--@@INCLUDE google_ca.lua@@", gca)
+# ---- modulo de licencias MA3 PROTECT (kit) + anfitrion de Alonso Plugins ----
+def sub_once(text, old, new_, label):
+    if text.count(old) != 1:
+        raise SystemExit("No encuentro (o esta repetido) el punto a modificar en el modulo de licencias: %s [%d veces]" % (label, text.count(old)))
+    return text.replace(old, new_)
+
+def pubkeys_lua(path):
+    d = json.load(open(path, encoding="utf-8"))
+    n = d["n"].lower().strip()
+    if not re.fullmatch(r"[0-9a-f]{512}", n):
+        raise SystemExit("La clave publica no parece RSA-2048 (n debe tener 512 cifras hexadecimales)")
+    out = '{\n  ["%s"] = {\n    n  = "%s",\n' % (d["kid"], n)
+    if d.get("r2"):
+        out += '    r2 = "%s",\n' % d["r2"].lower().strip()
+    return out + "  },\n}"
+
+CALL_FN = """
+-- ===== Alonso Plugins: peticiones de catalogo/descarga con la licencia registrada =====
+local function registered()
+  loadState()
+  return (ST.key or "") ~= "" or (ST.tok ~= nil and ST.tok.lid ~= nil)
+end
+
+-- Pide al servidor (action = catalog | package) con la clave registrada y el USB vinculado.
+-- No bloquea nada: sin licencia devuelve nokey; sin el USB, nousb.
+local function call(action, extra, timeout)
+  loadState()
+  if (ST.key or "") == "" then return { http = 0, body = "", nokey = true } end
+  local entry
+  if ST.link and ST.link.canon and ST.link.mount and readCopy(ST.link.mount) then
+    local v, p, sr = ST.link.canon:match("^(%x+)|(%x+)|(.+)$")
+    if v then entry = { ok = true, canon = ST.link.canon, vid = v, pid = p, serial = sr, model = "", label = ST.link.name or "" } end
+  end
+  if not entry then
+    CACHE = {}
+    CACHE.temp, CACHE.drives, CACHE.station = tempDir(), readDriveCollect(), station()
+    scanUsb(true)
+    evaluate()
+    local tok = ST.tok
+    if tok then
+      for _, e in ipairs(ST.entries) do
+        if e.ok then
+          local h = Core.licenseHash(tok.lid, e.canon)
+          for _, t in ipairs(tok.usbList) do if t == h then entry = e end end
+        end
+      end
+    end
+    CACHE = {}
+  end
+  if not entry then return { http = 0, body = "", nousb = true } end
+  return request(action, ST.key, entry, timeout or 40, extra)
+end
+
+if __LIC_TEST then"""
+
+def lic_block(cfg):
+    host = open(os.path.join(ROOT, "lua", "lic_host.lua"), encoding="utf-8").read()
+    mod = open(os.path.join(ROOT, "lua", "lic_module.lua"), encoding="utf-8").read()
+    core = open(os.path.join(ROOT, "lua", "Ma3LicenseCore.lua"), encoding="utf-8").read().rstrip() + "\n"
+    keyf = os.path.join(ROOT, "lua", "public_key.json")
+    api = cfg.get("license_url", "")
+    mod = mod.replace("@@CORE@@", core).replace("@@PUBKEYS@@", pubkeys_lua(keyf)).replace("@@API_URL@@", api)
+    # Alonso Plugins: producto de aplicacion; cualquier licencia valida puede registrarse (el servidor lo permite)
+    mod = sub_once(mod, 'local PRODUCT = "ShowCloud"', 'local PRODUCT = "AlonsoPlugins"', "PRODUCT")
+    mod = sub_once(mod, 'if not okProd then return "WRONG_PRODUCT", info end',
+                   'if not okProd and want ~= "ALONSOPLUGINS" then return "WRONG_PRODUCT", info end', "producto de aplicacion")
+    mod = sub_once(mod, "local function request(action, key, entry, timeout)", "local function request(action, key, entry, timeout, extra)", "request: extra")
+    mod = sub_once(mod, '  log("licencia: enviando %s al servidor", action)\n',
+                   '  for _, kv in ipairs(extra or {}) do form[#form + 1] = kv end\n  log("licencia: enviando %s al servidor", action)\n', "request: campos extra")
+    mod = sub_once(mod, ' necesita una licencia vinculada a un USB.', ' admite una licencia (opcional) vinculada a un USB para mostrar tus plugins de pago.', "texto de ayuda")
+    # el numero de serie del USB no debe aparecer nunca en el monitor del sistema ni en los registros
+    mod = sub_once(mod, '''    log("licencia:   USB VID=%s PID=%s serie=[%s] (%d caracteres) fabricante=[%s] modelo=[%s] -> %s",
+      tostring(id.vid), tostring(id.pid), tostring(id.serial), #tostring(id.serial), tostring(d.manufacturer or ""),
+      tostring(d.product or d.model or ""), id.ok and "valido" or ("NO VALIDO: " .. tostring(id.code)))''',
+                   '''    log("licencia:   USB fabricante=[%s] modelo=[%s] -> %s",
+      tostring(d.manufacturer or ""), tostring(d.product or d.model or ""), id.ok and "valido" or ("NO VALIDO: " .. tostring(id.code)))''', "log sin numero de serie")
+    mod = sub_once(mod, "\nif __LIC_TEST then", CALL_FN, "funcion call")
+    mod = sub_once(mod, "  gclient = gclient,\n", "  gclient = gclient,\n  call = call,\n  registered = registered,\n", "exportar call")
+    return "local updLogoIcon = function() return nil end\nlocal LIC = (function()\n" + host.rstrip() + "\n" + mod.rstrip() + "\nreturn LIC\nend)()\n"
+
+src = src.replace("--@@INCLUDE lic_block@@", lic_block(cfg))
 if not cfg.get("license_url","").startswith("https://"):
     print("AVISO: config.json no tiene license_url (https). El boton LICENCIA no aparecera.")
 src = src.replace("__K_TABLE__", fmt(K)).replace("__H_TABLE__", fmt(H))
