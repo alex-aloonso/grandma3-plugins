@@ -2938,7 +2938,8 @@ end
 local function loadPremium(cat)
   S.licenseInfo = nil
   if not licenseEnabled() or not licRegistered() then return end
-  local cacheF, cacheT = workDir .. sep .. "premium_cache.txt", workDir .. sep .. "premium_cache.ts"
+  local cacheF, cacheT = workDir .. sep .. "premium6_cache.txt", workDir .. sep .. "premium6_cache.ts"
+  os.remove(workDir .. sep .. "premium_cache.txt"); os.remove(workDir .. sep .. "premium_cache.ts") -- copia de la 0.5.0 (otro sistema): nunca se usa
   local text, code = licCall("catalog")
   if text then
     if applyPremium(cat, text, false) then
@@ -3771,6 +3772,7 @@ local function run(displayHandle, argument)
           end
           if doReg then
             setStatus("Licencia...")
+            os.remove(workDir .. sep .. "premium6_cache.txt"); os.remove(workDir .. sep .. "premium6_cache.ts")
             local okw = pcall(LIC.showRegistration, updLogoIcon())
             if okw then pcall(LIC.pump) end
           end

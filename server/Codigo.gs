@@ -344,7 +344,9 @@ function process_(action, p) {
     if (action === 'catalog' || action === 'package') {
       // catalogo de plugins de pago: licencia valida + USB ya vinculado (nunca crea vinculaciones)
       if (!mine) { log_(lic.lid, action, 'NOUSB', id.ghash, station, ver); return 'ERR_NOUSB'; }
-      var res = action === 'catalog' ? catalogText_(lic, now) : packageText_(lic, p);
+      var res;
+      try { res = action === 'catalog' ? catalogText_(lic, now) : packageText_(lic, p); }
+      catch (ex) { log_(lic.lid, action, 'SERVERERR', id.ghash, station, ver); console.error(String(ex)); return 'ERR_SERVER'; }
       log_(lic.lid, action, res.indexOf('OK') === 0 ? 'OK' : res.replace(/\s+/g, ' ').substring(0, 30), id.ghash, station, ver);
       return res;
     }
