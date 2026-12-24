@@ -1,6 +1,6 @@
 {
   "catalog_version": 1,
-  "generated_at": "2026-12-24T01:39:01Z",
+  "generated_at": "2026-12-24T11:24:23Z",
   "base_url": "https://alex-aloonso.github.io/grandma3-plugins",
   "plugins": [
     {
@@ -170,8 +170,18 @@
       "description": "",
       "product": "",
       "guid": "B5 44 78 A9 01 FB 52 50 93 33 A6 B5 48 88 BF 3F",
-      "latest_version": "0.6.7.1",
+      "latest_version": "0.6.8.0",
       "releases": [
+        {
+          "version": "0.6.8.0",
+          "date": "2026-12-24",
+          "ma3_min": "2.5.0.0",
+          "ma3_max": "",
+          "size": 272462,
+          "sha256": "56c223264b27c976d65e0b0951596432ecff1d8759c37bcf86e36586114727bc",
+          "path": "packages/plugin-updater/plugin-updater-0.6.8.0.xml",
+          "changelog": []
+        },
         {
           "version": "0.6.7.1",
           "date": "2026-12-24",

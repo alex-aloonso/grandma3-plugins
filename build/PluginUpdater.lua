@@ -57,7 +57,7 @@ local componentName = select(2, ...)
 local signalTable = select(3, ...)
 local myHandle = select(4, ...)
 
-local UPD_VERSION = "0.6.4"
+local UPD_VERSION = "0.6.8"
 local SELF_ID = "plugin-updater"
 local BASE_URL = "https://alex-aloonso.github.io/grandma3-plugins"
 local PUB_PEM = [==[-----BEGIN PUBLIC KEY-----
@@ -2558,6 +2558,16 @@ local function call(action, extra, timeout)
     ST.tok and "si" or "no", entry and "si" or "no")
   if (ST.key or "") == "" then return { http = 0, body = "", nokey = true } end
   if not entry then return { http = 0, body = "", nousb = true } end
+  if action == "catalog" then
+    -- antes de pedir la lista se renueva la licencia: asi el USB queda igual que la base de licencias
+    local code = refresh(20)
+    log("licencia: renovacion %s", tostring(code))
+    if code == "NET" then return { http = 0, body = "" } end
+    if code == "NOUSB" then return { http = 0, body = "", nousb = true } end
+    if code == "NOKEY" then return { http = 0, body = "", nokey = true } end
+    if code ~= "OK" then return { http = 200, body = code } end
+    evaluate()
+  end
   return request(action, ST.key, entry, timeout or 40, extra)
 end
 
