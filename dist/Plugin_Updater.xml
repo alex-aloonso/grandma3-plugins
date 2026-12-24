@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <GMA3>
-  <UserPlugin Name="Alonso Plugins" Appearance="ALEX ALONSO" Author="Alex Alonso Del Hoyo" Guid="B5 44 78 A9 01 FB 52 50 93 33 A6 B5 48 88 BF 3F" Version="0.6.4.1">
+  <UserPlugin Name="Alonso Plugins" Appearance="ALEX ALONSO" Author="Alex Alonso Del Hoyo" Guid="B5 44 78 A9 01 FB 52 50 93 33 A6 B5 48 88 BF 3F" Version="0.6.7.0">
         <DependencyExport Size="1">
             <Dependency RelAddr="ShowData.Appearances.&apos;ALEX ALONSO&apos;" RelAddrNum="14.4.71" Address="ShowData.Appearances.&apos;ALEX ALONSO&apos;" AddressNum="14.4.71">
                 <Appearance Name="ALEX ALONSO" Guid="0D 49 20 01 AC B4 C0 4C 29 F5 AA 0D F0 C4 D5 6C" Color="1.0000000000,1.0000000000,1.0000000000,1.0000000000" MediaFileName="CUSTOM/NEW LOGO FIRMA 1 LINEA.png">

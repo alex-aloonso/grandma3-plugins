@@ -50,7 +50,13 @@ var BUILTIN_DENY = {
 
 /* ------------------------------------------------------------------ entrada */
 
-function doGet(e) { return respond_(handle_((e && e.parameter) || {})); }
+var CODE_VERSION = 'MA3PROTECT-ALONSO 0.6.6 (catalog+package+admin)';
+function doGet(e) {
+  var p = (e && e.parameter) || {};
+  // abrir la URL /exec en el navegador (sin parametros) dice que version del codigo esta publicada
+  if (!p.action) return respond_(CODE_VERSION);
+  return respond_(handle_(p));
+}
 function doPost(e) {
   // administracion del catalogo: cuerpo JSON (text/plain) con ADMIN_SECRET; el resto, formulario como siempre
   var raw = e && e.postData && e.postData.contents;
@@ -473,7 +479,17 @@ function catalogSheet_() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sh = ss.getSheetByName(CATALOG_SHEET) || ss.getSheetByName('Catalogo');
   if (!sh) throw new Error('Falta la pestana ' + CATALOG_SHEET + ': ejecuta setupCatalogo()');
+  ensureHeader_(sh);
   return sh;
+}
+
+/** Si la pestana esta vacia (o sin cabecera), escribe la fila 1 con los nombres de las columnas. */
+function ensureHeader_(sh) {
+  if (String(sh.getRange(1, 1).getDisplayValue()).trim().toLowerCase() === 'id') return;
+  if (sh.getLastRow() > 0 && String(sh.getRange(1, 1).getDisplayValue()).trim() !== '') {
+    sh.insertRowBefore(1);   // hay datos sin cabecera: se coloca la cabecera encima
+  }
+  sh.getRange(1, 1, 1, CAT_COLS.length).setNumberFormat('@').setValues([CAT_COLS]);
 }
 
 /** Filas del catalogo como texto tal cual se ve (sin conversiones de numeros ni fechas). */
@@ -562,7 +578,7 @@ function admin_(raw) {
           sh.getRange(existing._row, 1, 1, CAT_COLS.length).setNumberFormat('@').setValues([values]);
           return json_({ ok: true, status: 'updated' });
         }
-        var next = sh.getLastRow() + 1;
+        var next = Math.max(2, sh.getLastRow() + 1);
         sh.getRange(next, 1, 1, CAT_COLS.length).setNumberFormat('@').setValues([values]);
         return json_({ ok: true, status: 'added' });
       }
