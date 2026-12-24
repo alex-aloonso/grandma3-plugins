@@ -57,7 +57,7 @@ local componentName = select(2, ...)
 local signalTable = select(3, ...)
 local myHandle = select(4, ...)
 
-local UPD_VERSION = "0.6.1"
+local UPD_VERSION = "0.6.2"
 local SELF_ID = "plugin-updater"
 local BASE_URL = "__BASE_URL__"
 local PUB_PEM = [==[__PUBKEY_PEM__]==]
@@ -497,6 +497,10 @@ local function licenseSummary()
   elseif li.state == "invalid" then
     if li.code == "EXPIRED" then return "Licencia caducada: solo plugins libres" end
     if li.code == "NOUSB" then return "Este USB no está vinculado a tu licencia: solo plugins libres" end
+    if li.code == "NOKEY" then return "No se encuentra la clave de licencia en este equipo ni en el USB: pulsa LICENCIA > CAMBIAR LICENCIA y escríbela" end
+    if li.code == "NOTFOUND" then return "Clave de licencia no encontrada en el servidor: pulsa LICENCIA > CAMBIAR LICENCIA" end
+    if li.code == "SERVER" then return "El servidor de licencias dio un error (revisa la pestaña CATALOGO y Ejecuciones en Apps Script)" end
+    if li.code == "BADREQUEST" then return "El servidor no reconoce la petición: ¿publicaste la Nueva versión del Código.gs?" end
     return "Licencia no válida: solo plugins libres"
   end
   return "No se pudo comprobar la licencia (sin conexión)"

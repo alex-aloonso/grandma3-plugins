@@ -57,7 +57,7 @@ local componentName = select(2, ...)
 local signalTable = select(3, ...)
 local myHandle = select(4, ...)
 
-local UPD_VERSION = "0.6.1"
+local UPD_VERSION = "0.6.2"
 local SELF_ID = "plugin-updater"
 local BASE_URL = "https://alex-aloonso.github.io/grandma3-plugins"
 local PUB_PEM = [==[-----BEGIN PUBLIC KEY-----
@@ -2554,6 +2554,8 @@ local function call(action, extra, timeout)
     if v then entry = { ok = true, canon = ST.link.canon, vid = v, pid = p, serial = sr, model = "", label = ST.link.name or "" } end
   end
   if not entry then entry = scanEntry() end
+  log("licencia: estado=%s clave=%s token=%s usb=%s", tostring(ST.state), (ST.key or "") ~= "" and "si" or "no",
+    ST.tok and "si" or "no", entry and "si" or "no")
   if (ST.key or "") == "" then return { http = 0, body = "", nokey = true } end
   if not entry then return { http = 0, body = "", nousb = true } end
   return request(action, ST.key, entry, timeout or 40, extra)
@@ -2998,6 +3000,10 @@ local function licenseSummary()
   elseif li.state == "invalid" then
     if li.code == "EXPIRED" then return "Licencia caducada: solo plugins libres" end
     if li.code == "NOUSB" then return "Este USB no está vinculado a tu licencia: solo plugins libres" end
+    if li.code == "NOKEY" then return "No se encuentra la clave de licencia en este equipo ni en el USB: pulsa LICENCIA > CAMBIAR LICENCIA y escríbela" end
+    if li.code == "NOTFOUND" then return "Clave de licencia no encontrada en el servidor: pulsa LICENCIA > CAMBIAR LICENCIA" end
+    if li.code == "SERVER" then return "El servidor de licencias dio un error (revisa la pestaña CATALOGO y Ejecuciones en Apps Script)" end
+    if li.code == "BADREQUEST" then return "El servidor no reconoce la petición: ¿publicaste la Nueva versión del Código.gs?" end
     return "Licencia no válida: solo plugins libres"
   end
   return "No se pudo comprobar la licencia (sin conexión)"

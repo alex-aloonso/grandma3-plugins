@@ -92,6 +92,8 @@ local function call(action, extra, timeout)
     if v then entry = { ok = true, canon = ST.link.canon, vid = v, pid = p, serial = sr, model = "", label = ST.link.name or "" } end
   end
   if not entry then entry = scanEntry() end
+  log("licencia: estado=%s clave=%s token=%s usb=%s", tostring(ST.state), (ST.key or "") ~= "" and "si" or "no",
+    ST.tok and "si" or "no", entry and "si" or "no")
   if (ST.key or "") == "" then return { http = 0, body = "", nokey = true } end
   if not entry then return { http = 0, body = "", nousb = true } end
   return request(action, ST.key, entry, timeout or 40, extra)
