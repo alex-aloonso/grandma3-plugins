@@ -66,7 +66,7 @@ MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAET9MBpVFTArQnIO9k/BXxbtxyGKS3
 -----END PUBLIC KEY-----]==]
 local PUB_CNG = "RUNTMSAAAABP0wGlUVMCtCcg72T8FfFu3HIYpLfXXvaGqqVpP6ZrC5dqLNpeCnlxJ43aGy2B1OPmeT2hUeNJFRlbCmk4ubqm"
 local TIMEOUT = 40
-local LICENSE_URL = "https://script.google.com/macros/s/AKfycbxmeZhp9jrGHKKdKgSCafAfO77x574DsgJABoCAOTgj9oBDcjsUVaK3MJhykSoxoh_R/exec"       -- servidor de licencias (Apps Script); vacio = sin plugins de licencia
+local LICENSE_URL = "https://script.google.com/macros/s/AKfycbwb6c-EIfpk5mI4U3IRs0eA_GP7sQBKMZlIdXljlIgu4QQxSBxf9v2L-be7UgQ_szZz/exec"       -- servidor de licencias (Apps Script); vacio = sin plugins de licencia
 local PREMIUM_CACHE_DAYS = 14               -- copia local del catalogo de licencia para verlo sin conexion
 local function licenseEnabled() return LICENSE_URL:sub(1, 8) == "https://" end
 
@@ -709,7 +709,7 @@ local LIC = (function()
 ---------------------------------------------------------------------------
 local hooks = { openMain = nil, isOpen = nil, onRevoked = nil }
 local PRODUCT = "AlonsoPlugins"
-local API_URL = "https://script.google.com/macros/s/AKfycbxmeZhp9jrGHKKdKgSCafAfO77x574DsgJABoCAOTgj9oBDcjsUVaK3MJhykSoxoh_R/exec"
+local API_URL = "https://script.google.com/macros/s/AKfycbwb6c-EIfpk5mI4U3IRs0eA_GP7sQBKMZlIdXljlIgu4QQxSBxf9v2L-be7UgQ_szZz/exec"
 local PUBKEYS = {
   ["1"] = {
     n  = "ccbcde02c190bced7cd70f36b39fdba640ced5c6bbabfc4598006347054627ac67c2cb3809a7836f017ae8debeff77f35765a6223fd448aa88c3816d208c4e8589bdbcc9bb45ebbb46b81e199de717967cbea9e290063835521dc5a043eabc95492c25e270d13cf9e8861dc557b44525f7e96a2dfc8e7aece032c04b67842668857f0b5a1c903993926702d575b59dad80e6408695aa293fb4d8c1e1a22e096013014293db7dab370e1eb00318d09df700f3af22657c08ad250d3503b21d788b1b7c9ee383b77aefed0d44bce1473b94138a987978e414565cfd9847cf7ab5d9bb89dca4237232e7b0a81948eee01e4c79161be458fcaed420850816cdaeed95",
