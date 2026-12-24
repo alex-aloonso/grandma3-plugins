@@ -57,7 +57,7 @@ local componentName = select(2, ...)
 local signalTable = select(3, ...)
 local myHandle = select(4, ...)
 
-local UPD_VERSION = "0.6.2"
+local UPD_VERSION = "0.6.3"
 local SELF_ID = "plugin-updater"
 local BASE_URL = "__BASE_URL__"
 local PUB_PEM = [==[__PUBKEY_PEM__]==]
@@ -436,10 +436,13 @@ local function licCall(action, extra)
   if r.nokey then return nil, "NOKEY" end
   if r.nousb then return nil, "NOUSB" end
   local body = tostring(r.body or ""):gsub("\r", "")
-  if r.http ~= 200 or body == "" then return nil, "NET" end
+  if r.http ~= 200 or body == "" then log("licencia: sin respuesta util (http %s, %d bytes)", tostring(r.http), #body); return nil, "NET" end
   local first = body:match("^[^\n]*") or ""
   if first:match("^ERR_%u+$") then return nil, first:sub(5) end
-  if first:sub(1, 2) ~= "OK" then return nil, "NET" end
+  if first:sub(1, 2) ~= "OK" then
+    log("licencia: respuesta no reconocida (%d bytes): %s", #body, (body:gsub("%s+", " "):sub(1, 90)))
+    return nil, "NET"
+  end
   return body
 end
 
